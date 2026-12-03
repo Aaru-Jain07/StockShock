@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STOCKSHOCK · Inventory command centre</title>
+<meta name="description" content="STOCKSHOCK forecasts demand for flights, hotels and experiences in any of 171,567 cities, then builds and books a risk-capped pre-buy plan.">
+<meta name="theme-color" content="#07060f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M19 2 6 18h8l-3 12 15-18h-9z' fill='%23FFD21F'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans+JP:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Oriya:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="landing.css?v=15">
+<link rel="stylesheet" href="polish.css?v=15">
+<link rel="stylesheet" href="v9.css?v=15">
+<script src="i18n.js?v=15"></script>
+<script src="i18n-in.js?v=15"></script>
+<script src="i18n-v14.js?v=15"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="preload" href="data/land.png" as="image">
+</head>
+<body class="in-console">
+<canvas id="fxgl" class="fxgl" aria-hidden="true"></canvas>
+<canvas id="fxbg" class="fxbg" aria-hidden="true"></canvas>
+<div class="scan" aria-hidden="true"></div>
+<div class="hud chud" aria-hidden="true">
+  <i class="hx tl"></i><i class="hx tr"></i><i class="hx bl"></i><i class="hx br"></i>
+  <div class="hud-tl"><span id="hudAct">MODULE 01 // OVERVIEW</span><span id="hudCam">CAM 0.00 0.00 0.00</span></div>
+  <div class="hud-bl"><span>LAT/LON STREAM</span><span id="hudGeo">28.56N 77.10E · DEL</span></div>
+</div>
+<div class="vrail" aria-hidden="true"><i id="vrail"></i></div>
+<div class="no3d" id="no3d" hidden>3D UNAVAILABLE · EVERYTHING ELSE WORKS</div>
+<div class="cur" id="cur" aria-hidden="true" data-xy="X 0000 · Y 0000"></div>
+<!-- ================= CONSOLE ================= -->
+<div class="console" id="console">
+  <aside class="rail" aria-label="Modules">
+    <a class="logo small" href="index.html" aria-label="Back to landing"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19 2 6 18h8l-3 12 15-18h-9z"/></svg></a>
+    <nav>
+      <a href="#/console/overview" data-mod="overview"><span>◎</span><em data-i18n="mod.overview">Overview</em></a>
+      <a href="#/console/radar" data-mod="radar"><span>📡</span><em data-i18n="mod.radar">Radar</em></a>
+      <a href="#/console/portfolio" data-mod="portfolio"><span>💼</span><em data-i18n="mod.portfolio">Portfolio</em></a>
+      <a href="#/console/flights" data-mod="flights"><span>✈</span><em data-i18n="mod.flights">Flights</em></a>
+      <a href="#/console/hotels" data-mod="hotels"><span>🏨</span><em data-i18n="mod.hotels">Hotels</em></a>
+      <a href="#/console/experiences" data-mod="experiences"><span>🎟</span><em data-i18n="mod.experiences">Experiences</em></a>
+      <a href="#/console/orders" data-mod="orders"><span>🧾</span><em data-i18n="mod.orders">Orders</em><i class="badge-n" id="railCount" hidden>0</i></a>
+      <a class="new" href="#/console/lab" data-mod="lab"><span>⚗</span><em data-i18n="mod.lab">Stress lab</em></a>
+      <a class="new" href="#/console/ledger" data-mod="ledger"><span>⛓</span><em data-i18n="mod.ledger">Ledger</em></a>
+      <a class="new" href="#/console/live" data-mod="live"><span>🛰</span><em data-i18n="mod.live">Live &amp; alerts</em></a>
+    </nav>
+  </aside>
+
+  <header class="topbar">
+    <div class="crumbs"><span class="muted" data-i18n="cc.crumb">Command centre</span> / <b id="crumb">Overview</b></div>
+    <div class="top-r">
+      <span class="tele"><i class="dot ok" id="teleDot"></i><span id="teleTxt">engine —</span></span>
+      <span class="tele mono" id="clock">--:--:-- IST</span>
+      <label class="lang"><span aria-hidden="true">文A</span><select class="lang-sel" data-lang-select data-i18n-aria="nav.lang"></select></label>
+      <span class="user-chip" id="userChip"><i id="userInit">G</i><span id="userName">GUEST</span><button type="button" id="signOut" data-i18n="cc.signout">Sign out</button></span>
+      <a class="cart" href="#/console/orders" aria-label="Orders"><span>🧾</span><b id="cartTotal">₹0</b><i id="cartCount">0</i></a>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <!-- OVERVIEW -->
+    <section class="view" data-view="overview" aria-label="Overview">
+      <div class="ov-head">
+        <div>
+          <p class="eyebrow">Mission control</p>
+          <h2 class="title">Good <span id="greet">day</span>. What are we pre-buying?</h2>
+          <p class="muted">Each module plans and books on its own: pick a route in Flights, a city in Hotels, another city in Experiences.</p>
+        </div>
+      </div>
+      <div class="kpis" id="ovKpis"></div>
+      <div class="ovmap-wrap" id="ovMap">
+        <div class="card ovmap">
+          <div class="card-head"><h4>🛰 <span id="ovMapH" data-i18n="ov.map">LIVE OPPORTUNITY MAP</span></h4><span class="muted small" id="ovMapSrc">LOADING…</span></div>
+          <p class="muted small ovmap-sub" data-i18n="ov.mapsub2">Every city on the atlas, re-scored today from the radar and today's buy prices. Click one to plan it.</p>
+          <div class="ovmap-bar">
+            <div class="ovconts" id="ovConts" role="tablist" aria-label="Continent"></div>
+            <div class="ovadd"><input id="ovAdd" type="search" autocomplete="off" data-i18n-ph="ov.add" placeholder="Add any place to the map…" aria-label="Add any place to the map"><div class="ovadd-sug" id="ovAddSug" hidden></div></div>
+          </div>
+          <div class="ovday" id="ovDay"></div>
+          <div class="ovmap-stage"><canvas id="ovMapCv" class="ovmap-cv" tabindex="0" aria-label="Map of radar opportunities; press Enter to plan the top pick"></canvas><div class="ovtip" id="ovTip" hidden></div>
+            <div class="ovmap-legend"><span><i style="--c:#ffd21f"></i>FLIGHT</span><span><i style="--c:#9d7bff"></i>HOTEL</span><span><i style="--c:#ff3d81"></i>ACTIVITY</span><span><i style="--c:#2ee6f0"></i>TRANSFER</span><span><i class="sq" style="--c:#3ee8a4"></i>INDIAN HUB</span><span><i class="ring"></i><b data-i18n="ov.searched">SEARCHED BY YOU</b></span></div></div>
+        </div>
+        <div class="card ovside">
+          <div class="card-head"><h4 id="ovRankH" data-i18n="ov.top">TOP PICKS TODAY</h4><span class="muted small" id="ovRankN">score · 0–100</span></div>
+          <div id="ovRank" class="ovrank"></div>
+          <div class="card-head" style="margin-top:14px"><h4 data-i18n="ov.brief">TODAY'S BRIEF</h4><button class="btn ovcopy" id="ovCopy" type="button" data-i18n="ov.copy">Copy brief</button></div>
+          <p class="ovbrief" id="ovBrief">…</p>
+        </div>
+      </div>
+      <div class="ov-grid">
+        <a class="launch" href="#/console/portfolio" style="--c:var(--good)"><span>💼</span><b>Portfolio</b><small>Give one rupee budget; it splits it across destinations, products and weeks.</small><em>Open →</em></a>
+        <a class="launch" href="#/console/radar" style="--c:var(--pink)"><span>📡</span><b>Opportunity radar</b><small>Ranks where, what and when to pre-buy, with the signals behind each pick.</small><em>Open →</em></a>
+        <a class="launch" href="#/console/flights" style="--c:var(--volt)"><span>✈</span><b>Flights</b><small>Choose where from and where to. Any of 4,010 airports, no codes to type.</small><em>Open →</em></a>
+        <a class="launch" href="#/console/hotels" style="--c:var(--violet)"><span>🏨</span><b>Hotels</b><small>Business, airport and leisure hotels in any city, each with its own season.</small><em>Open →</em></a>
+        <a class="launch" href="#/console/experiences" style="--c:var(--orange)"><span>🎟</span><b>Experiences</b><small>Ski passes, safaris, city passes and transfers.</small><em>Open →</em></a>
+      </div>
+      <div class="two">
+        <div class="card"><div class="card-head"><h4>📡 Live alerts</h4><a class="link" href="#/console/radar">Open radar →</a></div><div id="ovAlerts"><div class="shimmer-line"></div><div class="shimmer-line short"></div></div></div>
+        <div class="card"><div class="card-head"><h4>Where to look this week</h4><span class="muted small">top opportunities</span></div><div id="ovTop"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h4>Recent orders</h4><a class="link" href="#/console/orders">All orders →</a></div>
+        <div id="ovOrders"></div>
+      </div>
+    </section>
+
+    <!-- PLANNER (shared by flights / hotels / experiences) -->
+    <section class="view" data-view="planner" aria-label="Planner">
+      <div class="mission card">
+        <div class="mission-row" id="pickRow"></div>
+        <div class="ctrl-row">
+          <div class="ctrl"><label for="start">First week</label><input id="start" type="date"></div>
+          <div class="ctrl"><span class="lab" id="wLab">Horizon</span>
+            <div class="seg" role="radiogroup" aria-labelledby="wLab" id="weeksSeg">
+              <button type="button" role="radio" data-v="4">4 wks</button><button type="button" role="radio" data-v="8" aria-checked="true">8 wks</button><button type="button" role="radio" data-v="12">12 wks</button>
+            </div></div>
+          <div class="ctrl"><span class="lab" id="bmLab">Budget as</span>
+            <div class="seg" role="radiogroup" aria-labelledby="bmLab" id="bmodeSeg"><button type="button" role="radio" data-v="pct" aria-checked="true">% of today</button><button type="button" role="radio" data-v="inr">₹ maximum</button></div></div>
+          <div class="ctrl grow" id="pctCtrl"><label for="budget">Budget <output id="budgetOut">100%</output> <span class="muted">of today's rule</span></label><input id="budget" type="range" min="60" max="140" step="5" value="100"></div>
+          <div class="ctrl grow" id="inrCtrl" hidden><label for="budgetInr">Maximum budget <output id="inrOut">₹50 L</output></label><div class="inr-box"><span>₹</span><input id="budgetInr" type="number" min="1" step="1" value="50"><select id="inrUnit" aria-label="Unit"><option value="100000" selected>lakh</option><option value="10000000">crore</option></select></div></div>
+          <div class="ctrl"><span class="lab" id="rLab">Risk appetite</span>
+            <div class="seg risk" role="radiogroup" aria-labelledby="rLab" id="riskSeg">
+              <button type="button" role="radio" data-v="careful">🛡 Careful</button><button type="button" role="radio" data-v="balanced" aria-checked="true">⚖ Balanced</button><button type="button" role="radio" data-v="bold">🚀 Bold</button>
+            </div></div>
+          <div class="status" id="status" aria-live="polite"></div>
+        </div>
+        <p class="risk-note" id="riskNote"></p>
+      </div>
+
+      <div class="ctx-grid">
+        <div class="card ctx" id="ctx" aria-live="polite"></div>
+        <div class="card" id="routeCard"></div>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div class="card" id="signals"></div>
+
+      <div class="two">
+        <div class="card"><div class="card-head"><h4>Same plan, three risk appetites</h4><span class="muted small">click to switch</span></div><div class="risk-grid" id="riskGrid"></div></div>
+        <div class="card replay" id="replay"><p class="eyebrow">Proof · replay on last year</p><div class="shimmer-line"></div><div class="shimmer-line short"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h4>Demand forecast &amp; what to pre-buy</h4><div class="tabs" id="prodTabs" role="tablist" aria-label="Products"></div></div>
+        <div class="chart-wrap"><svg id="demandChart" viewBox="0 0 760 290" role="img" aria-label="Weekly demand forecast and pre-buy quantities"></svg><div class="tip" id="tip"></div></div>
+        <div class="legend"><span><i class="sw band"></i>Forecast range</span><span><i class="sw likely"></i>Likely demand</span><span><i class="sw ly"></i>Last year</span><span><i class="sw ss"></i>STOCKSHOCK pre-buy</span><span><i class="sw today"></i>Today's rule</span></div>
+      </div>
+
+      <div class="two wide">
+        <div class="card">
+          <div class="card-head"><h4>Buy plan</h4><div class="tabs" id="weekTabs" role="tablist" aria-label="Weeks"></div></div>
+          <div class="plan-list" id="planList"></div>
+          <div class="book-bar">
+            <span class="muted" id="bookHint">Book lines into Orders; nothing is charged until you confirm.</span>
+            <div class="row-btns">
+              <button class="btn btn-outline" id="bookWeek" type="button">Book this week's BUY lines</button>
+              <button class="btn btn-volt" id="bookAll" type="button">Book whole plan</button>
+            </div>
+          </div>
+        </div>
+        <div class="card seg-card"><div class="card-head"><h4>Where the budget goes</h4></div><svg id="donut" viewBox="0 0 220 220" aria-hidden="true"></svg><div class="seg-list" id="segList"></div></div>
+      </div>
+
+      <div class="two">
+        <div class="card"><div class="card-head"><h4>Stress test</h4><span class="muted small">profit if demand misses the forecast</span></div><svg id="stressChart" viewBox="0 0 380 220" role="img" aria-label="Profit under demand shocks"></svg><p class="muted small" id="stressNote"></p></div>
+        <div class="card"><div class="card-head"><h4>Pricing &amp; buy-price timing</h4><span class="muted small">recommended sell price vs rate card</span></div><div id="pricing"></div></div>
+      </div>
+
+      <div class="card" id="frontierCard">
+        <div class="card-head"><h4>Inventory as an investment portfolio</h4><span class="muted small" id="frontierNote">Each dot is the best plan at that level of risk.</span></div>
+        <div class="chart-wrap"><svg id="frontierChart" viewBox="0 0 760 300" role="img" aria-label="Risk versus expected profit"></svg></div>
+      </div>
+    </section>
+
+    <!-- RADAR -->
+    <section class="view" data-view="radar" aria-label="Opportunity radar">
+      <div class="ov-head"><div><p class="eyebrow">Opportunity radar</p><h2 class="title">Where, what and when to pre-buy</h2><p class="muted">Scans destinations for rising searches, last year's sell-outs, look-to-book, buy-price timing and margin, then ranks every product and week.</p></div></div>
+      <div class="mission card"><div class="ctrl-row">
+        <div class="ctrl"><span class="lab">Products</span><div class="seg" id="rdKinds" role="radiogroup"><button type="button" role="radio" data-v="" aria-checked="true">All</button><button type="button" role="radio" data-v="flight">✈ Flights</button><button type="button" role="radio" data-v="hotel">🏨 Hotels</button><button type="button" role="radio" data-v="activity,transfer">🎟 Experiences</button></div></div>
+        <div class="ctrl"><span class="lab">Horizon</span><div class="seg" id="rdWeeks" role="radiogroup"><button type="button" role="radio" data-v="4">4 wks</button><button type="button" role="radio" data-v="8" aria-checked="true">8 wks</button><button type="button" role="radio" data-v="12">12 wks</button></div></div>
+        <div class="pick"><label for="rdAdd">Also scan</label><div class="pick-box"><span class="code">+</span><input id="rdAdd" type="search" autocomplete="off" placeholder="Add any city to the scan…"><div class="suggest" id="rdAddSug" role="listbox"></div></div></div>
+        <div class="status" id="rdStatus"></div>
+      </div><div class="chips" id="rdExtra"></div></div>
+      <div class="card"><div class="table-wrap"><table class="orders radar"><thead><tr><th>Score</th><th>Destination</th><th>Product</th><th>Best week</th><th class="r">Demand</th><th class="r">Searches</th><th class="r">Sold out LY</th><th>Buy price</th><th class="r">Margin</th><th>Why</th><th></th></tr></thead><tbody id="rdBody"></tbody></table></div></div>
+    </section>
+
+    <!-- PORTFOLIO -->
+    <section class="view" data-view="portfolio" aria-label="Portfolio">
+      <div class="ov-head"><div><p class="eyebrow">Portfolio optimiser</p><h2 class="title">One budget. Every destination. One plan.</h2><p class="muted">Enter the maximum budget TBO gives you. STOCKSHOCK splits it across destinations, hotels, flights, experiences and weeks to maximise risk-adjusted profit.</p></div></div>
+      <div class="mission card">
+        <div class="mission-row">
+          <div class="ctrl"><label for="pfBudget">Maximum budget <output id="pfOut">₹3 Cr</output></label><div class="inr-box"><span>₹</span><input id="pfBudget" type="number" min="1" step="1" value="3"><select id="pfUnit" aria-label="Unit"><option value="100000">lakh</option><option value="10000000" selected>crore</option></select></div></div>
+          <div class="pick"><label for="pfAdd">Destinations (up to 8)</label><div class="pick-box"><span class="code">+</span><input id="pfAdd" type="search" autocomplete="off" placeholder="Add any city…"><div class="suggest" id="pfAddSug" role="listbox"></div></div></div>
+          <button class="btn btn-outline" id="pfFromRadar" type="button">📡 Add radar's top picks</button>
+        </div>
+        <div class="chips dest-chips" id="pfDests"></div>
+        <div class="ctrl-row" style="margin-top:12px">
+          <div class="ctrl"><span class="lab">Products</span><div class="chipset" id="pfKinds"><button class="fchip" type="button" data-k="flight" aria-pressed="true">✈ Flights</button><button class="fchip" type="button" data-k="hotel" aria-pressed="true">🏨 Hotels</button><button class="fchip" type="button" data-k="activity,transfer" aria-pressed="true">🎟 Experiences</button></div></div>
+          <div class="ctrl"><span class="lab">Horizon</span><div class="seg" id="pfWeeks" role="radiogroup"><button type="button" role="radio" data-v="4">4 wks</button><button type="button" role="radio" data-v="8" aria-checked="true">8 wks</button><button type="button" role="radio" data-v="12">12 wks</button></div></div>
+          <div class="ctrl"><span class="lab">Risk appetite</span><div class="seg risk" id="pfRisk" role="radiogroup"><button type="button" role="radio" data-v="careful">🛡 Careful</button><button type="button" role="radio" data-v="balanced" aria-checked="true">⚖ Balanced</button><button type="button" role="radio" data-v="bold">🚀 Bold</button></div></div>
+          <div class="status" id="pfStatus"></div>
+        </div>
+      </div>
+      <div class="kpis" id="pfKpis"></div>
+      <div class="two">
+        <div class="card"><div class="card-head"><h4>Budget by destination</h4><span class="muted small" id="pfUsed"></span></div><div id="pfByDest"></div></div>
+        <div class="card"><div class="card-head"><h4>Budget by week</h4><span class="muted small">stacked by destination</span></div><svg id="pfWeekChart" viewBox="0 0 380 220" aria-hidden="true"></svg></div>
+      </div>
+      <div class="two">
+        <div class="card"><div class="card-head"><h4>Same budget, three risk appetites</h4></div><div class="risk-grid" id="pfRiskGrid"></div></div>
+        <div class="card"><div class="card-head"><h4>Stress test</h4><span class="muted small">whole portfolio</span></div><svg id="pfStress" viewBox="0 0 380 220" aria-hidden="true"></svg></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h4>Portfolio buy list</h4><div class="row-btns"><span class="muted small" id="pfCount"></span><button class="btn btn-volt" id="pfBookAll" type="button">Book whole portfolio</button></div></div>
+        <div class="table-wrap"><table class="orders"><thead><tr><th>Destination</th><th>Product</th><th>Week</th><th>Action</th><th class="r">Qty</th><th class="r">Sell price</th><th class="r">Spend</th><th>Why</th><th></th></tr></thead><tbody id="pfLines"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section class="view" data-view="orders" aria-label="Orders">
+      <div class="ov-head"><div><p class="eyebrow">Orders</p><h2 class="title">Every pre-buy, across every module</h2><p class="muted">Pending lines are reserved in the console. Confirm to place the order with suppliers.</p></div></div>
+      <div class="kpis" id="ordKpis"></div>
+      <div class="card">
+        <div class="card-head">
+          <div class="tabs" id="ordFilter" role="tablist" aria-label="Filter orders">
+            <button class="tab" role="tab" data-f="all" aria-selected="true">All</button><button class="tab" role="tab" data-f="portfolio">💼 Portfolio</button><button class="tab" role="tab" data-f="flights">✈ Flights</button><button class="tab" role="tab" data-f="hotels">🏨 Hotels</button><button class="tab" role="tab" data-f="experiences">🎟 Experiences</button>
+          </div>
+          <div class="row-btns"><button class="btn btn-outline" id="clearCancelled" type="button">Clear cancelled</button><button class="btn btn-volt" id="confirmAll" type="button">Confirm all pending</button></div>
+        </div>
+        <div class="table-wrap"><table class="orders"><thead><tr><th>Order</th><th>Item</th><th>Where</th><th>Week</th><th class="r">Qty</th><th class="r">Sell at</th><th class="r">Total cost</th><th>Status</th><th></th></tr></thead><tbody id="ordBody"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- STRESS LAB (v9) -->
+    <section class="view v9" data-view="lab" aria-label="Stress lab">
+      <div class="ov-head"><div><p class="eyebrow" data-i18n="lab.k">STRESS LAB</p><h2 class="title" data-i18n="lab.h">Shock the plan.</h2></div></div>
+      <div class="card">
+        <div class="lab-ctrl">
+          <div class="sl"><label>CITY · <span id="labWhere">Goa</span></label><div class="lab-city"><input id="labCity" type="search" autocomplete="off" placeholder="Goa, Dubai, Cape Town…" value="Goa"><div class="seg" id="labKind"><button type="button" data-v="hotel" aria-checked="true">🏨</button><button type="button" data-v="flight">✈</button><button type="button" data-v="activity,transfer">🎟</button></div></div><div class="suggest" id="labSug" hidden></div></div>
+          <div class="sl"><label><span data-i18n="lab.shock">Demand shock</span><b id="labShockV">0%</b></label><input id="labShock" type="range" min="-50" max="50" step="5" value="0"></div>
+          <div class="sl"><label><span data-i18n="lab.price">Our price move</span><b id="labPriceV">0%</b></label><input id="labPrice" type="range" min="-20" max="20" step="5" value="0"></div>
+          <div class="seg" id="labRisk"><button type="button" data-v="careful">CAREFUL</button><button type="button" data-v="balanced" aria-checked="true">BALANCED</button><button type="button" data-v="bold">BOLD</button></div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="card"><div class="card-head"><h4 data-i18n="lab.dist">PROFIT ACROSS 60 FUTURES</h4><span class="muted small" id="labMeta">—</span></div>
+          <svg class="chart" id="labHist" viewBox="0 0 560 220" role="img" aria-label="Profit distribution"></svg>
+          <div class="metric-grid" id="labKpis"></div>
+          <p class="note" id="labNote"></p></div>
+        <div class="card"><div class="card-head"><h4 data-i18n="lab.bt">BACK-TEST SCORECARD</h4><span class="muted small" id="btMeta">—</span></div>
+          <svg class="chart" id="btEq" viewBox="0 0 560 220" role="img" aria-label="Cumulative profit"></svg>
+          <div class="metric-grid" id="btKpis"></div>
+          <p class="note" id="btNote"></p></div>
+      </div>
+    </section>
+
+    <!-- LEDGER (v9) -->
+    <section class="view v9" data-view="ledger" aria-label="Ledger">
+      <div class="ov-head"><div><p class="eyebrow" data-i18n="ld.k">AUDIT LEDGER</p><h2 class="title" data-i18n="ld.h">Every rupee.</h2>
+        <p class="muted">Each order is a double-entry <b>hold</b> (inflight) when added, <b>committed</b> when confirmed, <b>voided</b> or <b>refunded</b> when cancelled. Integer paise, idempotency keys, a SHA-256 hash chain, and database triggers that reject illegal state changes.</p></div></div>
+      <div class="metric-grid" id="ldKpis"></div>
+      <div class="two">
+        <div class="card"><div class="card-head"><h4>BALANCES</h4><span class="muted small">applied · inflight (₹)</span></div><table class="tbl"><thead><tr><th>Account</th><th class="r">Applied</th><th class="r">Inflight</th></tr></thead><tbody id="ldBal"></tbody></table></div>
+        <div class="card"><div class="card-head"><h4>HASH CHAIN</h4><span class="muted small" id="ldHead">—</span></div>
+          <div class="chain" id="ldChain"></div>
+          <div class="lv-form"><button class="btn" id="ldVerify" type="button" data-i18n="ld.verify">Verify chain</button><button class="btn" id="ldRecon" type="button" data-i18n="ld.recon">Reconcile with orders</button><button class="btn" id="ldCsv" type="button" data-i18n="ld.csv">Export CSV</button></div>
+          <p class="note" id="ldNote"></p></div>
+      </div>
+      <div class="card"><div class="card-head"><h4>TRANSACTIONS</h4><span class="muted small" id="ldCount">—</span></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>Txn</th><th>Order</th><th>Kind</th><th>From → To</th><th class="r">₹</th><th>Status</th><th>When</th></tr></thead><tbody id="ldTx"></tbody></table></div></div>
+    </section>
+
+    <!-- LIVE & ALERTS (v9) -->
+    <section class="view v9" data-view="live" aria-label="Live and alerts">
+      <div class="ov-head"><div><p class="eyebrow" data-i18n="lv.k">LIVE WORLD</p><h2 class="title" data-i18n="lv.h">Real weather, real FX, real alerts.</h2></div></div>
+      <div class="card"><div class="card-head"><h4>🛰 <span id="lvCity">—</span></h4><span class="muted small" id="lvSrc">—</span></div>
+        <div class="lab-city" style="margin-bottom:12px"><input id="lvSearch" type="search" autocomplete="off" placeholder="Search any city…"></div><div class="suggest" id="lvSug" hidden></div>
+        <div class="wx" id="lvWx"></div><p class="note" id="lvNote"></p>
+        <div class="metric-grid" id="lvFx" style="margin-top:12px"></div></div>
+      <div class="two">
+        <div class="card"><div class="card-head"><h4 data-i18n="lv.alerts">ALERTS</h4><span class="muted small">SMS · WhatsApp · email · webhook</span></div>
+          <div class="ch" id="lvCh"></div>
+          <div class="lv-form"><input id="lvPhone" inputmode="tel" data-i18n-ph="lv.phone" placeholder="Phone (+91…)"><input id="lvEmail" type="email" data-i18n-ph="lv.email" placeholder="Email"><button class="btn" id="lvTest" type="button" data-i18n="lv.test">Send test alert</button></div>
+          <label class="lv-auto"><input type="checkbox" id="lvAuto"><span data-i18n="lv.auto">Alert me when an order is confirmed</span></label>
+          <p class="note" id="lvAlNote">Keys live only on the server (.env). Without them each alert is still written to the outbox as <b>skipped_no_keys</b>, so you can see exactly what would have gone out.</p></div>
+        <div class="card"><div class="card-head"><h4 data-i18n="lv.outbox">OUTBOX</h4><span class="muted small">transactional outbox · HMAC · retries</span></div>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>#</th><th>Event</th><th>Channel</th><th>To</th><th>Status</th><th>Tries</th></tr></thead><tbody id="lvOut"></tbody></table></div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="console-sound.js?v=15"></script>
+<script src="app.js?v=15"></script>
+<script src="polish.js?v=15"></script>
+<script src="volt.js?v=15"></script>
+<script src="console-v9.js?v=15"></script>
+<script src="ovmap.js?v=15"></script>
+<script src="tour.js?v=15"></script>
+<script type="module" src="console-fx.js?v=15"></script>
+</body>
+</html>

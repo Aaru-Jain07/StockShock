@@ -1,0 +1,134 @@
+/* Command-centre animation layer: particle field, reticle cursor, hold-to-confirm, shortcuts panel. */
+.fxbg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+body.in-console .console { position: relative; z-index: 1; }
+
+/* reticle */
+.cur { position: fixed; left: 0; top: 0; z-index: 2147483600; pointer-events: none; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--volt, #ffd21f); box-shadow: 0 0 6px rgba(255, 210, 31, .9); will-change: transform; --p: 0; }
+.cur::before { content: ""; position: absolute; left: -12px; top: -12px; width: 28px; height: 28px; border: 1px solid rgba(255, 210, 31, .85); border-radius: 50%; transition: transform .3s cubic-bezier(.215, .61, .355, 1), border-color .25s, border-radius .3s; }
+.cur::after { content: attr(data-xy); position: absolute; left: 20px; top: 12px; white-space: nowrap; font: 500 10px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .1em; color: rgba(255, 210, 31, .85); }
+.cur.big::before { transform: scale(1.5) rotate(45deg); border-radius: 4px; border-color: var(--cyan); }
+.cur.gone { opacity: 0; }
+.cur.hold::before { border-color: transparent; transform: scale(1.9);
+  background: conic-gradient(var(--volt) calc(var(--p) * 360deg), rgba(255, 255, 255, .08) 0);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%); mask: radial-gradient(circle, transparent 58%, #000 60%); }
+body.in-console.has-cur, body.in-console.has-cur a, body.in-console.has-cur button, body.in-console.has-cur label, body.in-console.has-cur select { cursor: none; }
+@media (hover: none) { .cur { display: none; } body.in-console.has-cur, body.in-console.has-cur * { cursor: auto; } }
+
+/* hold-to-confirm fill on the button itself */
+#bookAll, #pfBookAll, #bookWeek { position: relative; overflow: hidden; }
+.holding { --p: 0; }
+.holding::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .35); transform-origin: left; transform: scaleX(var(--p)); pointer-events: none; }
+
+/* cart bump */
+.cart.bump { animation: cartBump .6s cubic-bezier(.215, .61, .355, 1); }
+@keyframes cartBump { 0% { transform: scale(1); } 30% { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(255, 210, 31, .25); } 100% { transform: scale(1); box-shadow: none; } }
+
+/* shortcuts panel */
+.kbd-help { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(7, 6, 15, .7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.kbd-help[hidden] { display: none; }
+.kbd-in { position: relative; min-width: 300px; padding: 22px 24px; display: grid; gap: 8px; background: #0d0b1c; border: 1px solid rgba(157, 123, 255, .3); box-shadow: 6px 6px 0 rgba(255, 210, 31, .2); }
+.kbd-in div { display: flex; align-items: center; gap: 14px; font: 500 13px var(--body); text-transform: capitalize; }
+.kbd-in kbd { min-width: 36px; text-align: center; padding: 4px 8px; font: 600 12px "IBM Plex Mono", monospace; color: #140f00; background: var(--volt); }
+.toast { font-family: "IBM Plex Mono", monospace; letter-spacing: .06em; border-radius: 2px !important; box-shadow: 5px 5px 0 rgba(255, 210, 31, .25); }
+@media (prefers-reduced-motion: reduce) { .cart.bump { animation: none; } }
+
+/* ---------- boot log ---------- */
+.syslog { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; background: rgba(7, 6, 15, .94); transition: opacity .55s, visibility .55s; }
+.syslog.out { opacity: 0; visibility: hidden; }
+.syslog-in { width: min(720px, 90vw); font: 500 12.5px/1.75 "IBM Plex Mono", ui-monospace, monospace; color: #cfcae8; }
+.sl-head { color: var(--volt); letter-spacing: .16em; text-transform: uppercase; margin-bottom: 10px; }
+.sl { animation: slIn .25s cubic-bezier(.215, .61, .355, 1) both; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes slIn { from { opacity: 0; transform: translateX(-6px); } }
+.sl-tag { font-weight: 600; } .sl-tag.ok { color: var(--good); } .sl-tag.fail { color: var(--pink); } .sl-tag.info { color: var(--cyan); } .sl-tag.na { color: var(--muted); }
+
+/* ---------- view entrances + KPI charge ---------- */
+.view.enter > * { animation: viewIn .6s cubic-bezier(.215, .61, .355, 1) both; }
+.view.enter > *:nth-child(2) { animation-delay: .05s; } .view.enter > *:nth-child(3) { animation-delay: .1s; } .view.enter > *:nth-child(4) { animation-delay: .15s; }
+.view.enter > *:nth-child(5) { animation-delay: .2s; } .view.enter > *:nth-child(6) { animation-delay: .25s; } .view.enter > *:nth-child(n+7) { animation-delay: .3s; }
+@keyframes viewIn { from { opacity: 0; transform: translateY(14px); filter: blur(3px); } }
+.kpi.charge::after { animation: charge .7s cubic-bezier(.215, .61, .355, 1); }
+@keyframes charge { 0% { opacity: 1; inset: -14px; filter: drop-shadow(0 0 6px var(--volt)); } 100% { opacity: .55; inset: -5px; } }
+.kpi.charge .v { animation: vflash .6s; } @keyframes vflash { 0% { color: var(--volt); text-shadow: 0 0 18px rgba(255, 210, 31, .6); } }
+
+/* ---------- keyboard focus row ---------- */
+.kfocus { outline: 1px solid var(--volt); outline-offset: -1px; background: rgba(255, 210, 31, .06) !important; box-shadow: inset 3px 0 0 var(--volt); }
+#planList .line { cursor: pointer; }
+#pfLines tr { cursor: pointer; }
+
+/* ---------- proof drawer ---------- */
+.proof-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 8000; width: min(440px, 94vw); padding: 22px 22px 30px; overflow: auto; background: rgba(10, 9, 22, .97); border-left: 1px solid rgba(255, 210, 31, .45); box-shadow: -8px 0 0 rgba(255, 210, 31, .08), -30px 0 80px rgba(0, 0, 0, .5); transform: translateX(105%); transition: transform .45s cubic-bezier(.215, .61, .355, 1); font-family: var(--body); }
+.proof-drawer.open { transform: none; }
+.pd-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pd-k, .pd-lab { font: 600 9.5px "IBM Plex Mono", monospace; letter-spacing: .16em; color: var(--volt); }
+.pd-lab { color: var(--muted); margin: 18px 0 8px; }
+.pd-x { background: none; border: 1px solid rgba(255, 255, 255, .16); color: var(--muted); font: 500 10px "IBM Plex Mono", monospace; letter-spacing: .12em; padding: 5px 8px; }
+.pd-t { font: 600 24px/1.15 var(--display); letter-spacing: -.02em; margin: 12px 0 4px; }
+.pd-sub { color: var(--muted); margin: 0; font-size: 13px; }
+.pd-range { position: relative; height: 54px; border-bottom: 1px solid rgba(157, 123, 255, .3); margin-bottom: 26px; }
+.pd-range .band { position: absolute; top: 18px; height: 16px; background: rgba(46, 230, 240, .22); border: 1px solid rgba(46, 230, 240, .5); }
+.pd-range b { position: absolute; top: 10px; width: 2px; height: 32px; transform: translateX(-1px); }
+.pd-range b span { position: absolute; top: 36px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 600 9.5px "IBM Plex Mono", monospace; letter-spacing: .08em; }
+.pd-range b.mid { background: var(--cyan); } .pd-range b.mid span { color: var(--cyan); top: -14px; }
+.pd-range b.q { background: var(--volt); width: 4px; } .pd-range b.q span { color: var(--volt); }
+.pd-range b.qt { background: var(--pink); } .pd-range b.qt span { color: var(--pink); top: 48px; }
+.pd-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 6px 0 0; font-size: 13.5px; }
+.pd-grid dt { font: 500 10px "IBM Plex Mono", monospace; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; padding-top: 2px; }
+.pd-grid dd { margin: 0; font-variant-numeric: tabular-nums; }
+.pd-why { margin: 0; line-height: 1.55; }
+.pd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.pd-chips span { font: 500 11px "IBM Plex Mono", monospace; padding: 3px 7px; border: 1px solid rgba(157, 123, 255, .35); color: #cfcae8; }
+.pd-src { color: var(--muted); font-size: 12.5px; line-height: 1.55; margin: 0; }
+.pd-raw { display: inline-block; margin-top: 14px; color: var(--cyan); font: 600 11px "IBM Plex Mono", monospace; letter-spacing: .08em; }
+
+/* ---------- command palette ---------- */
+.cmdk { position: fixed; inset: 0; z-index: 9200; display: grid; justify-items: center; align-content: start; padding-top: 14vh; background: rgba(7, 6, 15, .6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.cmdk[hidden] { display: none; }
+.cmdk-in { position: relative; width: min(620px, 92vw); padding: 16px; background: #0d0b1c; border: 1px solid rgba(255, 210, 31, .5); box-shadow: 6px 6px 0 rgba(255, 210, 31, .2); animation: viewIn .3s cubic-bezier(.215, .61, .355, 1); }
+.cmdk-q { width: 100%; height: 46px; padding: 0 12px; margin: 6px 0 10px; background: #07060f; border: 1px solid rgba(255, 255, 255, .14); color: var(--fg); font: 500 16px var(--display); outline: none; cursor: text !important; }
+.cmdk-q:focus { border-color: var(--volt); }
+.cmdk-list { display: grid; gap: 2px; max-height: 50vh; overflow: auto; }
+.cmdk-it { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; background: none; border: 0; color: #cfcae8; text-align: left; font: 500 14px var(--body); text-transform: none; }
+.cmdk-it kbd { font: 600 10px "IBM Plex Mono", monospace; color: var(--muted); border: 1px solid rgba(255, 255, 255, .14); padding: 2px 6px; }
+.cmdk-it.on, .cmdk-it:hover { background: rgba(255, 210, 31, .09); color: var(--fg); box-shadow: inset 3px 0 0 var(--volt); }
+
+/* ---------- footer HUD ---------- */
+.hud-foot { position: fixed; left: 96px; right: 16px; bottom: 0; z-index: 50; display: flex; justify-content: space-between; gap: 12px; padding: 6px 12px; font: 500 9.5px "IBM Plex Mono", monospace; letter-spacing: .14em; color: rgba(205, 200, 230, .5); background: linear-gradient(0deg, rgba(7, 6, 15, .9), transparent); pointer-events: none; }
+.hf-eng.ok { color: var(--good); } .hf-eng.down { color: var(--pink); }
+@media (max-width: 900px) { .hud-foot .hf-keys { display: none; } .hud-foot { left: 0; } }
+@media (prefers-reduced-motion: reduce) { .view.enter > *, .sl, .cmdk-in { animation: none; } .proof-drawer { transition: none; } }
+
+/* ================= the landing's film behind the console ================= */
+.fxgl { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; display: block; }
+body.in-console { background: #07060f; }
+body.gl-on .fxbg { display: none; }
+body.in-console .scan { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: .14; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 3px); }
+body.in-console .chud { position: fixed; inset: 0; z-index: 0; }
+body.in-console .chud .hud-tl { top: auto; bottom: 34px; right: 40px; }
+body.in-console .chud .hud-bl { left: 100px; bottom: 34px; }
+body.in-console .vrail { top: 90px; bottom: 90px; right: 12px; z-index: 4; }
+body.in-console .sparkfx { z-index: 9800; }
+body.in-console .no3d { left: 100px; bottom: 74px; }
+/* glass cards so the Earth reads through the work */
+body.gl-on .card, body.gl-on .kpi, body.gl-on .launch, body.gl-on .mission, body.gl-on .rk { background: linear-gradient(180deg, rgba(20, 15, 44, .88), rgba(9, 8, 22, .9)); box-shadow: 5px 5px 0 rgba(255, 210, 31, .12); }
+body.gl-on.lite .card, body.gl-on.lite .kpi, body.gl-on.lite .launch, body.gl-on.lite .mission, body.gl-on.lite .rk { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(12, 10, 28, .86); }
+body.gl-on .topbar { background: rgba(7, 6, 15, .9); }
+body.gl-on .rail { background: rgba(7, 6, 15, .9); }
+/* reveal on scroll, like each act */
+body.fx-reveal .card, body.fx-reveal .kpi, body.fx-reveal .launch, body.fx-reveal .mission, body.fx-reveal .ov-head, body.fx-reveal .rk { opacity: 0; transform: translateY(22px); transition: opacity .7s cubic-bezier(.215, .61, .355, 1), transform .8s cubic-bezier(.215, .61, .355, 1); }
+body.fx-reveal .vis { opacity: 1 !important; transform: none !important; }
+body.fx-reveal .card::after, body.fx-reveal .kpi::after, body.fx-reveal .launch::after, body.fx-reveal .mission::after { inset: -22px; opacity: 0; transition: opacity .6s .3s, inset .8s .3s cubic-bezier(.215, .61, .355, 1); }
+body.fx-reveal .vis::after { inset: -5px !important; opacity: .6 !important; }
+/* rail: the module the spark lands on charges up */
+.rail nav a { position: relative; transition: translate .35s cubic-bezier(.215, .61, .355, 1), background .3s, box-shadow .3s; }
+.rail nav a.on span { filter: drop-shadow(0 0 8px rgba(255, 210, 31, .8)); }
+.rail nav a.hit { animation: railHit .7s cubic-bezier(.215, .61, .355, 1); }
+@keyframes railHit { 0% { box-shadow: inset 2px 0 0 var(--volt); } 12% { background: rgba(255, 255, 255, .28); box-shadow: inset 2px 0 0 #fff, 0 0 30px rgba(255, 210, 31, .7); transform: scale(1.08); } 100% { transform: scale(1); } }
+.rail nav::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: linear-gradient(180deg, transparent, rgba(255, 210, 31, .3), rgba(46, 230, 240, .3), transparent); pointer-events: none; }
+.rail nav { position: relative; }
+.btn { transition: translate .35s cubic-bezier(.215, .61, .355, 1), box-shadow .3s, background .3s, color .3s; }
+.btn-volt:hover { box-shadow: 0 0 0 1px var(--volt), 0 14px 40px -12px rgba(255, 210, 31, .8); }
+@media (max-width: 900px) { body.in-console .chud, body.in-console .vrail { display: none; } }
+@media (prefers-reduced-motion: reduce) { body.fx-reveal .card, body.fx-reveal .kpi { opacity: 1; transform: none; } }
+.sl-num { font: 600 clamp(64px, 10vw, 110px)/.9 var(--display); letter-spacing: -.05em; color: var(--fg); font-variant-numeric: tabular-nums; margin: 6px 0 10px; }
+.sl-bar { height: 2px; background: rgba(255, 255, 255, .08); margin-bottom: 14px; overflow: hidden; }
+.sl-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--violet), var(--cyan), var(--volt)); transform: scaleX(0); transform-origin: left; transition: transform .25s; box-shadow: 0 0 12px var(--cyan); }
