@@ -90,4 +90,12 @@ def city_live(lat, lon, cc) -> dict:
         lat, lon = float(lat), float(lon)
     except (TypeError, ValueError):
         return {"weather": {"status": "unavailable", "reason": "no coordinates"}, "fx": fx(cc)}
-    return {"weather": weather(lat, lon), "fx": fx(cc), "at": int(time.time())}
+    out = {"at": int(time.time())}
+    for k, fn in (("weather", lambda: weather(lat, lon)), ("fx", lambda: fx(cc))):
+        try:          # a surprise in one feed shows as that feed being unavailable, never as a server error
+            out[k] = fn()
+        except Exception as e:
+            out[k] = {"status": "unavailable", "reason": type(e).__name__}
+            if k == "fx":
+                out[k]["currency"] = CURRENCY.get((cc or "").upper(), "USD").replace("INR", "USD")
+    return out
