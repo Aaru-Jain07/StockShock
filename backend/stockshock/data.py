@@ -9,6 +9,8 @@ To use real data, replace `history()` with a reader for TBO's export with the sa
 """
 from __future__ import annotations
 
+from functools import lru_cache
+
 import numpy as np
 import pandas as pd
 
@@ -49,12 +51,21 @@ def season_curve(monthly: list[float], dates: pd.DatetimeIndex) -> np.ndarray:
     return np.interp(doy, xs, ys)
 
 
+@lru_cache(maxsize=8)
+def _calendar(until: pd.Timestamp):
+    """The weekly calendar up to `until`, worked out once and shared by every destination (it was rebuilt for
+    each one, which was most of the cost of a cold radar)."""
+    dates = pd.date_range(HISTORY_START, until, freq="W-MON")
+    names = [FEST_BY_WEEK.get(d, "") for d in dates]
+    fest = np.array([bool(x) for x in names])
+    return dates, fest, names
+
+
 def history(dest: dict, products: list[dict], seed: int, until: pd.Timestamp) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
-    dates = pd.date_range(HISTORY_START, until, freq="W-MON")
+    dates, fest, fest_names = _calendar(pd.Timestamp(until))
     n = len(dates)
     sens = FEST_SENSITIVITY.get(dest["type"], 1.0)
-    fest = np.array([d in FEST_BY_WEEK for d in dates])
     t = np.arange(n) / 52
     growth = 1 + rng.uniform(0.06, 0.13) * t
     # destination-wide shocks hit every product in that week
@@ -62,7 +73,11 @@ def history(dest: dict, products: list[dict], seed: int, until: pd.Timestamp) ->
     for _ in range(rng.integers(4, 8)):
         w = rng.integers(0, n)
         shock[w] *= rng.choice([rng.uniform(1.5, 2.1), rng.uniform(0.35, 0.6)])
-    rows = []
+    cols: dict[str, list] = {k: [] for k in ("week", "product", "kind", "product_id", "demand", "searches_6w_ahead",
+                                             "festival_week", "cancellations", "bookings_gross", "sold_out", "price_index",
+                                             "festival", "season_factor", "unit_cost", "sell_price", "live_buy_cost",
+                                             "salvage_share")}
+    fest_i = fest.astype(int)
     for pid, p in enumerate(products):
         season = season_curve(p["season"], dates)
         ps = sens if p.get("fest") is None else p["fest"]
@@ -81,11 +96,20 @@ def history(dest: dict, products: list[dict], seed: int, until: pd.Timestamp) ->
         capacity = p["base"] * season * growth * 1.35
         sold_out = (demand > capacity).astype(int)
         pidx = price_index(p["kind"], season) * rng.normal(1, 0.025, n)
-        rows.append(pd.DataFrame({
-            "week": dates, "product": p["name"], "kind": p["kind"], "product_id": pid, "demand": demand,
-            "searches_6w_ahead": searches, "festival_week": fest.astype(int),
-            "cancellations": cancels, "bookings_gross": demand + cancels, "sold_out": sold_out, "price_index": pidx,
-            "festival": [FEST_BY_WEEK.get(d, "") for d in dates], "season_factor": season,
-            "unit_cost": p["unit_cost"], "sell_price": p["sell_price"], "live_buy_cost": p["live_buy_cost"],
-            "salvage_share": p["salvage_share"]}))
-    return pd.concat(rows, ignore_index=True)
+        # same columns and values as before, built as one frame at the end instead of one frame per product
+        for k, v in (("week", dates), ("product", [p["name"]] * n), ("kind", [p["kind"]] * n), ("product_id", np.full(n, pid)),
+                     ("demand", demand), ("searches_6w_ahead", searches), ("festival_week", fest_i),
+                     ("cancellations", cancels), ("bookings_gross", demand + cancels), ("sold_out", sold_out),
+                     ("price_index", pidx), ("festival", fest_names), ("season_factor", season),
+                     ("unit_cost", np.full(n, p["unit_cost"])), ("sell_price", np.full(n, p["sell_price"])),
+                     ("live_buy_cost", np.full(n, p["live_buy_cost"])), ("salvage_share", np.full(n, p["salvage_share"]))):
+            cols[k].append(v)
+    out = {}
+    for k, parts in cols.items():
+        if k == "week":
+            out[k] = np.tile(dates.values, len(parts))
+        elif k in ("product", "kind", "festival"):
+            out[k] = [y for x in parts for y in x]
+        else:
+            out[k] = np.concatenate(parts)
+    return pd.DataFrame(out)

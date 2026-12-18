@@ -1,6 +1,6 @@
-/* STOCKSHOCK v16 · the light landing (BriefReady flow): the ad's CSS-3D photo ring, a static gradient behind the acts
+/* STOCKSHOCK v16/v17 · the light landing (v17: also the backdrop shown until the 3D film is ready) (BriefReady flow): the ad's CSS-3D photo ring, a static gradient behind the acts
    (no per-frame WebGL), and the judge buttons. Loaded after v9.css. */
-body.lite .gl { background: radial-gradient(900px 600px at 78% 22%, rgba(157, 123, 255, .16), transparent 70%), radial-gradient(760px 520px at 8% 82%, rgba(46, 230, 240, .10), transparent 62%), radial-gradient(520px 420px at 50% 55%, rgba(255, 210, 31, .05), transparent 70%), #07060f; }
+body.lite .gl, body:not(.gl-on) .gl { background: radial-gradient(900px 600px at 78% 22%, rgba(157, 123, 255, .16), transparent 70%), radial-gradient(760px 520px at 8% 82%, rgba(46, 230, 240, .10), transparent 62%), radial-gradient(520px 420px at 50% 55%, rgba(255, 210, 31, .05), transparent 70%), #07060f; }
 body.lite .wire, body.lite .wire-cv, body.lite .spark-head, body.lite #hudCam { display: none; }
 
 /* the ring: photos stand in a circle in CSS 3D; the camera is the .world transform (ring.js) */

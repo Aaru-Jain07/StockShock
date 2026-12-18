@@ -56,6 +56,11 @@ flowchart LR
   G --> X[Open-Meteo · FX<br/>Twilio · SMTP · webhook]
 ```
 
+## 🎥 v17 · the 3D scroll film is back, lighter, and the command centre answers in under a second
+
+- **The landing's scroll-driven 3D film and the lit wire are back by default.** Three.js now loads after the first paint (the hero and the photo ring show first), the shaders compile while the ad still covers the screen, the noise backdrop runs 3 layers instead of 4 at half resolution, and on a slow machine the film settles at a steady 30 fps instead of a ragged 40. It pauses when the tab is hidden. `?lite=1`, *reduce motion* or a data-saver connection keep the light gradient page with nothing rendering per frame.
+- **Every command-centre screen shows data in under a second, also right after a restart.** The catalog, the radar and the world map are saved to disk the first time each day (`backend/var/cache`, or the temp folder where the app folder is read-only), so a restarted server answers them in under 10 ms. The engine work itself is faster: building all 118 places' booking histories went from 2.2 s to 0.4 s, and the radar and the world map now share one ranking, so a cold radar went from ~3 s to ~1 s and a cold world map from ~2.7 s to ~0.3 s. The Overview map paints from the browser's copy of today's map at once, and the service worker shows today's last answer after 0.9 s if the server is still waking up.
+
 ## 🧩 v16 · the BriefReady way: one flow for the landing, sign-in, command centre and ad
 
 - **Command centre, BriefReady layout**: a top bar (back, ⌘K command menu, engine speed, clock, language, sound, 🔔 alerts, 📖 user guide, ▶ guided tour, ⌨ shortcuts, account) · on the left **today's places**, best opportunity first, with a filter, **+ New plan** and a **▦ Board** of every place as cards · in the middle the ten modules as **tabs** (keys 1–9, 0) · on the right **Volt docked as the assistant thread** with an **activity log** under it · a shortcuts footer. On a narrow screen Volt and the places list slide in.

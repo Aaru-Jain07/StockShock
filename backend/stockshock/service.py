@@ -56,7 +56,7 @@ def catalog() -> dict:
             "default_start": next_monday().strftime("%Y-%m-%d")}
 
 
-@lru_cache(maxsize=96)
+@lru_cache(maxsize=640)   # every atlas place + the featured ones fit, so the radar never recomputes a history
 def _history_cached(did: str, dest_key: tuple, until: str) -> pd.DataFrame:
     dest = dict(dest_key)
     return history(dest, cat.products_for(dest), cat.seed_for(did), pd.Timestamp(until))
@@ -444,9 +444,37 @@ def portfolio(dests: list[dict], budget_inr: float, start: str | None = None, we
 
 
 # ------------------------------------------------------------------ opportunity radar
+_RADAR_FULL: dict = {}
+
+
 def radar(dests: list[dict], start: str | None = None, weeks: int = 8, kinds: list | None = None, limit: int = 25) -> dict:
     """Rank destination x product x week by how attractive a pre-buy looks, from history alone (fast):
-    last year's demand in the window, search momentum, look-to-book, sold-outs, buy price and margin."""
+    last year's demand in the window, search momentum, look-to-book, sold-outs, buy price and margin.
+    The full ranking is computed once per (places, week, kinds) and sliced for each `limit`: the Radar tab (top 25)
+    and the world atlas (every row) used to rank the same 118 places twice. Scores are scaled to the full set's
+    best row either way, so a slice is identical to computing it with that limit."""
+    key = (tuple(d["id"] for d in dests), str(_start(start).date()), int(weeks), tuple(kinds or ()))
+    full = _RADAR_FULL.get(key)
+    if full is None:
+        full = _radar_full(dests, start, weeks, kinds)
+        _RADAR_FULL[key] = full
+        if len(_RADAR_FULL) > 16:
+            _RADAR_FULL.pop(next(iter(_RADAR_FULL)))
+    if not full["rows"]:
+        return {"rows": [], "alerts": []}
+    rows = full["rows"][:limit]
+    alerts = []
+    for r in rows[:6]:
+        u = {"hotel": "nights", "flight": "seats", "activity": "passes", "transfer": "seats"}[r["kind"]]
+        lead = "Buy early" if r["price_idx"] < 1.03 else "Lock part now"
+        alerts.append({"dest_id": r["dest_id"], "kind": r["kind"], "level": "hot" if r["score"] >= 70 else "watch",
+                       "text": f"{lead}: {r['product']} in {r['dest']} — ~{r['demand']:,} {u} expected, "
+                               f"{', '.join(r['why'][:2]) or 'steady demand'}; margin {r['margin_pct']:.0f}%."})
+    return {"rows": list(rows), "alerts": alerts, "start": full["start"], "weeks": full["weeks"], "scanned": full["scanned"],
+            "seconds": full["seconds"]}
+
+
+def _radar_full(dests: list[dict], start: str | None, weeks: int, kinds: list | None) -> dict:
     t0 = time.time()
     start_ts = _start(start)
     end = start_ts + pd.Timedelta(weeks=int(weeks))
@@ -455,17 +483,20 @@ def radar(dests: list[dict], start: str | None = None, weeks: int = 8, kinds: li
     for d in dests:
         df = _history(d, start_ts)
         prods = {p["name"]: p for p in cat.products_for(d)}
-        recent = df[df["week"] >= start_ts - pd.Timedelta(weeks=6)]
-        recent_ly = df[(df["week"] >= start_ts - yr - pd.Timedelta(weeks=6)) & (df["week"] < start_ts - yr)]
-        ly = df[(df["week"] >= start_ts - yr) & (df["week"] < end - yr)]
+        wk = df["week"]
+        recent = df[wk >= start_ts - pd.Timedelta(weeks=6)]
+        recent_ly = df[(wk >= start_ts - yr - pd.Timedelta(weeks=6)) & (wk < start_ts - yr)]
+        ly = df[(wk >= start_ts - yr) & (wk < end - yr)]
+        # one grouped sum per window instead of four boolean filters per product (same numbers, ~10x less pandas work)
+        cols = ["searches_6w_ahead", "bookings_gross"]
+        now_s = recent.groupby("product", sort=False)[cols].sum()
+        ly_s = recent_ly.groupby("product", sort=False)[cols].sum()
         for name, g in ly.groupby("product", sort=False):
             p = prods.get(name)
             if p is None or (kinds and p["kind"] not in kinds):
                 continue
-            s_now = recent[recent["product"] == name]["searches_6w_ahead"].sum()
-            s_ly = recent_ly[recent_ly["product"] == name]["searches_6w_ahead"].sum()
-            b_now = recent[recent["product"] == name]["bookings_gross"].sum()
-            b_ly = recent_ly[recent_ly["product"] == name]["bookings_gross"].sum()
+            s_now, b_now = (now_s.loc[name].tolist() if name in now_s.index else (0, 0))
+            s_ly, b_ly = (ly_s.loc[name].tolist() if name in ly_s.index else (0, 0))
             momentum = (s_now / max(s_ly, 1) - 1) * 100
             ltb_ch = ((s_now / max(b_now, 1)) / max(s_ly / max(b_ly, 1), 1e-6) - 1) * 100
             best = g.loc[g["demand"].idxmax()]
@@ -489,18 +520,10 @@ def radar(dests: list[dict], start: str | None = None, weeks: int = 8, kinds: li
                          "est_return_pct": round(margin * 100 * (1 - 0.12 / (1 + sold)), 1), "value": round(value),
                          "_score": score, "why": why})
     if not rows:
-        return {"rows": [], "alerts": []}
+        return {"rows": [], "start": start_ts.strftime("%Y-%m-%d"), "weeks": int(weeks), "scanned": len(dests), "seconds": 0}
     mx = max(r["_score"] for r in rows) or 1
     for r in rows:
         r["score"] = round(100 * max(r.pop("_score"), 0) / mx)
     rows.sort(key=lambda r: -r["score"])
-    rows = rows[:limit]
-    alerts = []
-    for r in rows[:6]:
-        u = {"hotel": "nights", "flight": "seats", "activity": "passes", "transfer": "seats"}[r["kind"]]
-        lead = "Buy early" if r["price_idx"] < 1.03 else "Lock part now"
-        alerts.append({"dest_id": r["dest_id"], "kind": r["kind"], "level": "hot" if r["score"] >= 70 else "watch",
-                       "text": f"{lead}: {r['product']} in {r['dest']} — ~{r['demand']:,} {u} expected, "
-                               f"{', '.join(r['why'][:2]) or 'steady demand'}; margin {r['margin_pct']:.0f}%."})
-    return {"rows": rows, "alerts": alerts, "start": start_ts.strftime("%Y-%m-%d"), "weeks": int(weeks), "scanned": len(dests),
+    return {"rows": rows, "start": start_ts.strftime("%Y-%m-%d"), "weeks": int(weeks), "scanned": len(dests),
             "seconds": round(time.time() - t0, 2)}

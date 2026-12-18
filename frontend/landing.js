@@ -7,9 +7,11 @@ const API = (window.STOCKSHOCK_API || "") + "/api";
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FINE = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const LITE = (navigator.hardwareConcurrency || 8) <= 4;
-// v16: the landing is light by default (BriefReady's flow): the hero is a CSS-3D photo ring (ring.js), no WebGL scroll film,
-// no scroll-linked wire. ?film=1 brings the Three.js film back for anyone who wants it.
-const FILM = /[?&]film=1/.test(location.search);
+// v17: the scroll-driven 3D film and the lit wire are back by default. They load after the first paint (the hero and the
+// photo ring show first), cap themselves at 30 fps on slow machines and pause when the tab is hidden.
+// ?lite=1, "reduce motion" or a data-saver connection keep the light gradient page with nothing rendering per frame.
+const FILM = !/[?&]lite=1/.test(location.search) && !REDUCED && !(navigator.connection && navigator.connection.saveData);
+const idle = (ms) => new Promise((res) => { const go = () => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: ms }) : setTimeout(res, 60)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); });
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (n) => Math.round(n).toLocaleString("en-IN");
@@ -35,7 +37,7 @@ const LOAD = {
   health: getJSON(API + "/health", 4000).then(() => (DATA.ping = Math.round(performance.now() - T0))),
   radar: getJSON(API + "/radar?limit=25", 9000).then((d) => (DATA.radar = d)),
   cat: getJSON(API + "/catalog", 9000).then((d) => (DATA.cat = d)),
-  gl: FILM ? import("three").then((m) => (DATA.THREE = m)) : Promise.resolve(null),
+  gl: FILM ? idle(1500).then(() => import("three")).then((m) => (DATA.THREE = m)) : Promise.resolve(null),
 };
 
 /* ---------------------------------------------------------------- sound: procedural electricity (no audio files) */
@@ -99,7 +101,7 @@ const snd = {
 /* ---------------------------------------------------------------- boot: counts real loading work, skippable, failsafe */
 function boot() {
   const el = $("#boot"), num = $("#bootNum"), bar = $("#bootBar"), log = $("#bootLog"), clk = $("#bootClock");
-  const W = { land: 18, top: 12, health: 22, radar: 26, cat: 10, gl: 12 };
+  const W = { land: 18, top: 12, health: 26, radar: 30, cat: 14 };   // v17: the 3D loads after first paint, so the boot never waits for it
   const got = {}; let v = 0, finished = false;
   const line = (k, val, ok = true) => { const li = document.createElement("li"); li.innerHTML = `<span>${k}</span><span class="dots"></span><b class="${ok ? "" : "bad"}">${esc(val)}</b>`; log.appendChild(li); };
   const MSG = {
@@ -559,7 +561,7 @@ async function film3d(THREE) {
   let scrollAt = 0; addEventListener("scroll", () => (scrollAt = performance.now()), { passive: true });
   let DPR = DPR_MAX;
   R.setPixelRatio(DPR); R.setClearColor(0x07060f, 1);
-  const gov = { acc: 0, n: 0, cool: 0 };
+  const gov = { acc: 0, n: 0, cool: 0, cap: LITE ? 1000 / 31 : 0 };   // cap = minimum ms between frames (30 fps when slow)
   const governor = (dt) => {
     gov.acc += dt; gov.n++; gov.cool -= dt;
     if (gov.n < 45 || gov.cool > 0) return;
@@ -567,6 +569,7 @@ async function film3d(THREE) {
     const avg = gov.acc / gov.n; gov.acc = 0; gov.n = 0;
     let next = DPR;
     if (avg > 1 / 45 && DPR > 0.75) next = Math.max(0.75, DPR - 0.25);
+    else if (avg > 1 / 40 && DPR <= 0.75) gov.cap = 1000 / 31;   // already at the lowest resolution and still slow: steady 30 fps beats a ragged 40
     else if (avg < 1 / 58 && DPR < DPR_MAX) next = Math.min(DPR_MAX, DPR + 0.25);
     if (next !== DPR) { DPR = next; R.setPixelRatio(DPR); R.setSize(innerWidth, innerHeight, false); sizeBg(); gov.cool = 2; }
   };
@@ -588,7 +591,7 @@ async function film3d(THREE) {
       float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y); }
-      float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ v += a * noise(p); p = p * 2.03 + 11.7; a *= 0.5; } return v; }
+      float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 3; i++){ v += a * noise(p); p = p * 2.03 + 11.7; a *= 0.5; } return v; }
       void main(){
         vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
         float t = uTime * 0.035;
@@ -910,12 +913,14 @@ async function film3d(THREE) {
   /* pre-warm: compile every shader and draw one frame now, while the photo reel still covers the screen, so the
      moment you scroll and the film is revealed there is no compile hitch */
   try { R.compile(bgScene, bgCam); R.compile(scene, cam); R.compile(blitScene, bgCam); R.autoClear = false; R.clear(); drawBg(); R.clearDepth(); R.render(scene, cam); R.autoClear = true; } catch (e) { /* first real frame will compile instead */ }
+  document.body.classList.add("gl-on");   // the film is ready: the CSS gradient that stood in for it steps aside
   const start = () => { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   document.addEventListener("visibilitychange", start);
   const toUV = (x, y) => [((x / innerWidth) * 2 - 1) * (innerWidth / innerHeight) * 0.5, -((y / innerHeight) * 2 - 1) * 0.5];
   function frame(now) {
     if (document.hidden) { running = false; return; }
     requestAnimationFrame(frame);
+    if (gov.cap && now - last < gov.cap - 2) return;
     const rawDt = (now - last) / 1000, dt = Math.min(0.05, rawDt); last = now; if (!REDUCED) t += dt;
     if (rawDt < 0.25) governor(rawDt);
     U.uTime.value = t;

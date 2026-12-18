@@ -12,6 +12,64 @@ from . import service
 # the solver is not thread-safe, so heavy requests run one at a time (each takes ~1-2 s)
 _LOCK = threading.Lock()
 _RADAR: dict = {}
+_ATLAS: dict = {}
+_CATALOG: dict = {}
+
+# ---- day snapshots on disk: a restarted server answers the radar and the world map at once ----
+# Both are deterministic for a (day, week, set of searched places), so the first answer of the day is written to
+# $STOCKSHOCK_CACHE (default backend/var/cache, or the temp dir where the app folder is read-only, as on Vercel)
+# and read back by any later process. Files from earlier days are removed as new ones are written.
+import hashlib as _hl
+import os as _os
+import tempfile as _tf
+import time as _time
+
+
+def _snapdir() -> str | None:
+    for d in (_os.environ.get("STOCKSHOCK_CACHE"),
+              _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "var", "cache"),
+              _os.path.join(_tf.gettempdir(), "stockshock-cache")):
+        if not d:
+            continue
+        try:
+            _os.makedirs(d, exist_ok=True)
+            probe = _os.path.join(d, ".w")
+            with open(probe, "w") as f:
+                f.write("1")
+            return d
+        except OSError:
+            continue
+    return None
+
+
+_SNAP = _snapdir()
+
+
+def _snap(name: str, key: tuple, fn):
+    if not _SNAP:
+        return fn()
+    day = _time.strftime("%Y-%m-%d")
+    path = _os.path.join(_SNAP, f"{day}-{name}-{_hl.sha1(repr(key).encode()).hexdigest()[:16]}.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        pass
+    val = fn()
+    try:
+        tmp = path + f".{_os.getpid()}.tmp"
+        with open(tmp, "wb") as f:
+            f.write(dumps(val))
+        _os.replace(tmp, path)
+        for old in _os.listdir(_SNAP):
+            if old.endswith(".json") and not old.startswith(day):
+                try:
+                    _os.remove(_os.path.join(_SNAP, old))
+                except OSError:
+                    pass
+    except (OSError, TypeError, ValueError):
+        pass
+    return val
 
 
 def _num(v, default, cast=float):
@@ -112,8 +170,13 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
             return 200, {"ok": True}
         if route == "selftest":
             return 200, _selftest()
-        if route == "catalog":
-            return 200, service.catalog()
+        if route == "catalog":           # same day + same searched places = same answer, so a restart serves it from disk
+            from . import atlas
+            import datetime as _dt
+            ck = (_dt.date.today().isoformat(), atlas.version())
+            if ck not in _CATALOG:
+                _CATALOG.clear(); _CATALOG[ck] = _snap("catalog", ck, service.catalog)
+            return 200, _CATALOG[ck]
         if route == "search":
             from .world import world
             q = str(params.get("q", "")); lim = _num(params.get("limit"), 12, int)
@@ -150,10 +213,12 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
                                               risk=str(params.get("risk", "balanced")), kinds=_kinds(params))
         if route == "warm":
             ids = _ids(params)
-            out = service.warm(_resolve_many(ids) if ids else None, weeks=_num(params.get("weeks"), 8, int))
-            if not ids:
+            if not ids:                      # what the command centre shows first goes first, then the forecasts
+                handle("catalog", {})        # also loads the 171k-city table that search uses
                 handle("radar", {})          # the Overview's alerts and the Radar tab
-                handle("atlas", {})          # the Overview's world map: the first open is instant, not ~3 s cold
+                handle("atlas", {})          # the Overview's world map
+                handle("radar", {"limit": 8})   # the landing's and Overview's short list
+            out = service.warm(_resolve_many(ids) if ids else None, weeks=_num(params.get("weeks"), 8, int))
             return 200, out
         if route == "radar":
             ids = _ids(params)
@@ -161,10 +226,12 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
             key = (tuple(ids), str(service._start(params.get("start") or None).date()), _num(params.get("weeks"), 8, int),
                    tuple(_kinds(params) or ()), _num(params.get("limit"), 25, int), "" if ids else atlas.version())
             if key not in _RADAR:          # deterministic for a given week (and set of searched places), so computed once
-                dests = _resolve_many(ids) if ids else service.cat.all_destinations() + atlas.dests()
-                with _LOCK:
-                    _RADAR[key] = service.radar(dests, start=params.get("start") or None, weeks=key[2],
-                                                kinds=_kinds(params), limit=key[4])
+                def calc():
+                    dests = _resolve_many(ids) if ids else service.cat.all_destinations() + atlas.dests()
+                    with _LOCK:
+                        return service.radar(dests, start=params.get("start") or None, weeks=key[2],
+                                             kinds=_kinds(params), limit=key[4])
+                _RADAR[key] = calc() if ids else _snap("radar", key, calc)
                 if len(_RADAR) > 64:
                     _RADAR.pop(next(iter(_RADAR)))
             return 200, _RADAR[key]
@@ -223,8 +290,15 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
                 return 200, ledger.reconcile(o if isinstance(o, list) else [])
         if route == "atlas":
             from . import atlas
-            with _LOCK:
-                return 200, atlas.today(service, service.cat, weeks=_num(params.get("weeks"), 8, int))
+            import datetime as _dt
+            wk = _num(params.get("weeks"), 8, int)
+            key = (_dt.date.today().isoformat(), atlas.version(), wk)
+            if key not in _ATLAS:
+                def calc():
+                    with _LOCK:
+                        return atlas.today(service, service.cat, weeks=wk)
+                _ATLAS.clear(); _ATLAS[key] = _snap("atlas", key, calc)
+            return 200, _ATLAS[key]
         if route == "atlas/add":
             from . import atlas
             return 200, atlas.add(str(params.get("id", "")))

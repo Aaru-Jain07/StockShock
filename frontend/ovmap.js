@@ -49,13 +49,23 @@
   function loadLand() {
     return new Promise((res) => { const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0); land = x.getImageData(0, 0, c.width, c.height); res(); }; im.onerror = res; im.src = "data/land.png"; });
   }
+  // v17: today's map is kept in localStorage, so the Overview paints it at once and a quiet fetch refreshes it
+  const DAYK = new Date().toDateString(), SK = "ssc:ovatlas";
+  function useAtlas(a) {
+    atlas = a; loadedAt = Date.now();
+    all = atlas.picks.map((p) => ({ d: { ...p }, top: p.top, rows: p.rows, score: p.score, ping: 0, phase: Math.random(), searched: p.searched }));
+    live = true; renderConts(); applyFilter();
+  }
   async function loadData() {
     const getJ = (u) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject()));
+    let had = false;
+    try { const c = JSON.parse(localStorage.getItem(SK) || "null"); if (c && c.d === DAYK && c.v && c.v.picks) { useAtlas(c.v); had = true; } } catch (e) {}
     try {
-      atlas = await getJ(API + "/atlas"); loadedAt = Date.now();
-      all = atlas.picks.map((p) => ({ d: { ...p }, top: p.top, rows: p.rows, score: p.score, ping: 0, phase: Math.random(), searched: p.searched }));
-      live = true; renderConts(); applyFilter();
+      const a = await getJ(API + "/atlas");
+      useAtlas(a);
+      try { localStorage.setItem(SK, JSON.stringify({ d: DAYK, v: a })); } catch (e) {}
     } catch (e) {
+      if (had) return;
       live = false; all = picks = [];
       $("#ovMapSrc").textContent = "ENGINE OFFLINE · MAP SHOWS LAND ONLY"; renderSide(null);
     }
