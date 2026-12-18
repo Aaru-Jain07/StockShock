@@ -18,7 +18,9 @@
 
 **Team _Table For Two_ — Aaradhya Jain · Aaditya Kore · Dwarkadas J. Sanghvi College of Engineering, Mumbai**
 
-<img src="docs/endcard.svg" alt="STOCKSHOCK: the ad's end card, animated: the bolt draws itself, STOCKSHOCK writes itself, lightning strikes it, then Inventory, invested." width="88%">
+<img src="docs/demo.gif" alt="STOCKSHOCK: ad intro → end-card tour → landing → live demo → sign-in → command centre → board → flights plan → portfolio → stress lab → ledger → live" width="88%">
+
+**Live:** https://stockshock.onrender.com/
 
 </div>
 
@@ -224,7 +226,7 @@ frontend/
   console.html       command centre: app.js · shell.js (layout, New plan) · console-v9.js (lab, ledger, live)
                      ovmap.js (world map) · volt.js · tour.js · polish.js (keys, ⌘K)
   guide.html · status.html · sw.js (offline) · i18n*.js (17 languages) · v18.css · vendor/ (Three.js r160)
-docs/                hero.svg · screens/ · SIGNIN_SETUP.md
+docs/                demo.gif · endcard.svg · hero.svg · screens/ · SIGNIN_SETUP.md
 others/              render.yaml · Dockerfile · build_world.py · build_landmask.py · fetch_reel_photos.py · setup_signin.py
 PHOTO_CREDITS.md     licences and sources of the ad's photos
 ```
@@ -248,14 +250,22 @@ PHOTO_CREDITS.md     licences and sources of the ad's photos
 | GET | `/api/health` · `/api/selftest` · `/api/metrics` | health · 7 timed checks · metric definitions |
 </details>
 
-<details><summary><b>Screens</b> (captured on earlier versions; the command centre's layout changed in v16)</summary>
+<details><summary><b>Screens</b> (v18, captured on the live site)</summary>
 
 | | |
 |---|---|
-| ![Sign-in scene](docs/screens/signin.jpg) | ![World map](docs/screens/overview.jpg) |
-| ![Volt answering in Bengali](docs/screens/volt-bengali.jpg) | ![Guided tour](docs/screens/tour.jpg) |
-| ![Landing in Urdu](docs/screens/landing-urdu.jpg) | ![Photo reel](docs/screens/reel.jpg) |
-| ![The ad's end card](docs/screens/ad-endcard.jpg) | |
+| ![Ad intro](docs/screens/01-ad-intro.jpg) | ![Ad end card: the guided tour](docs/screens/02-ad-endcard-tour.jpg) |
+| ![Landing](docs/screens/03-landing-hero.jpg) | ![Live demo on the landing](docs/screens/04-live-demo.jpg) |
+| ![Sign-in](docs/screens/05-signin.jpg) | ![First-run tour](docs/screens/06-first-run-tour.jpg) |
+| ![Command centre](docs/screens/07-command-centre.jpg) | ![Radar](docs/screens/08-radar.jpg) |
+| ![Board](docs/screens/09-board.jpg) | ![New plan](docs/screens/10-new-plan.jpg) |
+| ![Flights plan](docs/screens/11-flights-plan.jpg) | ![Flights forecast](docs/screens/12-flights-forecast.jpg) |
+| ![Portfolio](docs/screens/13-portfolio.jpg) | ![Stress lab](docs/screens/14-stress-lab.jpg) |
+| ![Ledger](docs/screens/15-ledger.jpg) | ![Live weather and alerts](docs/screens/16-live-alerts.jpg) |
+
+The ad's end card, drawn as a vector:
+
+<img src="docs/endcard.svg" alt="STOCKSHOCK: the bolt draws itself, STOCKSHOCK writes itself, lightning strikes it, then Inventory, invested." width="70%">
 </details>
 
 ## Responsible design
