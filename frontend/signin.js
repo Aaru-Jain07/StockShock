@@ -241,9 +241,16 @@ fetch(`${API}/auth/config`).then((r) => (r.ok ? r.json() : Promise.reject())).th
    Cursor: crates near it lean out and an arc jumps from the bolt to the pointer.
    Typing: every key sends a shock wave across the wall; a valid email sorts the crates into tidy rows;
    password strength fills the crates and recolours the bolt; a wrong password flashes the wall red; success launches it. */
+// no WebGL: the same dot-matrix Earth as the landing turns behind the card, and spins up a little on every keystroke
+const noGL = async () => {
+  const n = $("#no3d"); let h = null;
+  try { if (window.Film2D) h = await window.Film2D($("#siGl"), { key: [0.5, 0.56, 0.5] }); } catch (e) { h = null; }
+  if (h) { n.textContent = "NO WEBGL · 2D GLOBE · EVERYTHING ELSE WORKS"; document.addEventListener("input", () => h.pulse(), { passive: true }); }
+  n.hidden = false;
+};
 import("three").then((THREE) => {
-  try { film(THREE); } catch (e) { console.warn("sign-in 3D disabled:", e); $("#no3d").hidden = false; }
-}, () => { $("#no3d").hidden = false; });
+  try { film(THREE); } catch (e) { console.warn("sign-in 3D disabled:", e); noGL(); }
+}, noGL);
 
 function film(THREE) {
   const canvas = $("#siGl"), LITE = (navigator.hardwareConcurrency || 8) <= 4;

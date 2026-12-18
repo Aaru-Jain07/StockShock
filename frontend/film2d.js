@@ -11,7 +11,8 @@
   const KEYS = [[0.74, 0.56, 0.46], [0.22, 0.52, 0.40], [0.80, 0.42, 0.34], [0.18, 0.60, 0.44], [0.78, 0.58, 0.38], [0.24, 0.46, 0.42], [0.50, 0.72, 0.52]];
   const ease = (t) => t * t * (3 - 2 * t);
 
-  window.Film2D = async function (host) {
+  window.Film2D = async function (host, opts) {
+    opts = opts || {};
     const c = document.createElement("canvas");
     c.className = "gl gl2d"; c.setAttribute("aria-hidden", "true");
     c.style.background = "transparent";
@@ -30,7 +31,8 @@
 
     const acts = () => Array.from(document.querySelectorAll('[id^="act-"]')).map((el) => el.getBoundingClientRect().top + scrollY);
     let tops = acts(); addEventListener("resize", () => (tops = acts())); setTimeout(() => (tops = acts()), 1500);
-    const pose = () => {   // blend the two act keyframes around the middle of the viewport
+    const pose = () => {   // blend the two act keyframes around the middle of the viewport (or hold a fixed pose)
+      if (opts.key) return opts.key.slice();
       const y = scrollY + innerHeight * 0.5; let i = 0;
       while (i < tops.length - 1 && y >= tops[i + 1]) i++;
       const a = tops[i] ?? 0, b = tops[i + 1] ?? a + innerHeight, f = b > a ? Math.min(1, Math.max(0, (y - a) / (b - a))) : 0;
@@ -38,7 +40,7 @@
       return k0.map((v, j) => v + (k1[j] - v) * e);
     };
 
-    let rot = -78, tilt = -14, mx = 0, my = 0, cur = null;
+    let rot = -78, tilt = -14, mx = 0, my = 0, cur = null, boost = 0;
     addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
     const proj = (lat, lon, R, cx, cy, tl) => {
       const l = (lon + rot) * Math.PI / 180, p = lat * Math.PI / 180, t = tl * Math.PI / 180;
@@ -58,10 +60,11 @@
       const p = pose();
       cur = cur ? cur.map((v, j) => v + (p[j] - v) * 0.08) : p;          // glide, never jump, between acts
       const S = Math.min(W, H), R = cur[2] * S, cx = cur[0] * W + mx * 26 * dpr, cy = cur[1] * H + my * 18 * dpr, tl = tilt + my * 8;
-      if (!REDUCED) rot += 0.06;
+      if (!REDUCED) rot += 0.06 + boost * 0.9;
+      boost = Math.max(0, boost - 0.05);
       g.clearRect(0, 0, W, H);
       // halo, then the sphere
-      const halo = g.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.35); halo.addColorStop(0, "rgba(157,123,255,.20)"); halo.addColorStop(1, "rgba(157,123,255,0)");
+      const halo = g.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.35); halo.addColorStop(0, `rgba(157,123,255,${0.2 + boost * 0.35})`); halo.addColorStop(1, "rgba(157,123,255,0)");
       g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, R * 1.35, 0, 7); g.fill();
       const sph = g.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R); sph.addColorStop(0, "#1f1846"); sph.addColorStop(1, "#08061a");
       g.fillStyle = sph; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
@@ -95,6 +98,7 @@
     if (REDUCED) { draw(0); let q = 0; addEventListener("scroll", () => { clearTimeout(q); q = setTimeout(() => draw(0), 60); }, { passive: true }); }
     else setInterval(() => { if (!document.hidden) draw(performance.now()); }, 33);
     document.body.classList.add("gl2d-on");
-    return true;
+    // a handle: pulse() gives the globe a short spin and a brighter halo (the sign-in page calls it on every keystroke)
+    return { pulse() { boost = 1; if (REDUCED) draw(0); } };
   };
 })();

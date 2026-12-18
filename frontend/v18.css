@@ -243,3 +243,10 @@ body.show-keys .console.shell2 { height: auto; padding-bottom: 30px; }
 .shell2 .two.wide .seg-card > .seg-list { grid-area: l; width: 100%; }
 @media (min-width: 1800px) { .shell2 .two.wide { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); } .shell2 .two.wide .seg-card { grid-template-columns: 1fr; grid-template-areas: "h" "d" "l"; justify-items: center; } }
 @media (max-width: 760px) { .shell2 .two, .shell2 .two.wide { grid-template-columns: minmax(0, 1fr); } .shell2 .two.wide .seg-card { grid-template-columns: 1fr; grid-template-areas: "h" "d" "l"; justify-items: center; } }
+
+/* v18.2 · the three-column console has no free corners: the film HUD stays on the landing, the older shortcut strip gives way
+   to the shell's own footer (only its engine reading stays), and the no-3D note sits in the footer's empty left end */
+body.in-console .chud { display: none; }
+body.show-keys .hud-foot { background: none; left: auto; padding-left: 0; z-index: 26; }
+body.show-keys .hud-foot .hf-keys { display: none; }
+body.in-console .no3d { left: 14px; bottom: 3px; z-index: 26; padding: 2px 8px; font-size: 9px; border-color: rgba(255, 255, 255, .12); }
