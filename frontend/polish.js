@@ -335,7 +335,7 @@
       const a = (before.sign ? -1 : 1) * before.n, b = (now.sign ? -1 : 1) * now.n; if (a === b) return;
       const t0 = performance.now(), fin = v.textContent;
       (function f(t) {
-        const p = Math.min(1, (t - t0) / 650), e = 1 - Math.pow(1 - p, 3), x = a + (b - a) * e;
+        const p = Math.max(0, Math.min(1, (t - t0) / 650)), e = 1 - Math.pow(1 - p, 3), x = a + (b - a) * e;
         const num = Math.abs(x).toFixed(now.dec); v.textContent = `${now.pre}${x < 0 ? "−" : ""}${now.comma ? Number(num).toLocaleString("en-IN", { minimumFractionDigits: now.dec, maximumFractionDigits: now.dec }) : num}${now.post}`;
         if (p < 1) requestAnimationFrame(f); else v.textContent = fin;
       })(t0);

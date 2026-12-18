@@ -197,7 +197,7 @@ function countUp(el) {
   const to = +el.dataset.count;
   if (REDUCED) { el.textContent = fmt(to); return; }
   const t0 = performance.now();
-  (function f(t) { const k = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(f); })(t0);
+  (function f(t) { const k = Math.max(0, Math.min(1, (t - t0) / 1400)), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(f); })(t0);
 }
 
 /* ---------------------------------------------------------------- acts: reveal, scroll-spy dock, rail, film position */

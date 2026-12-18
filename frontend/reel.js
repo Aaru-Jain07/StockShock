@@ -187,7 +187,7 @@
   function countStats() {
     const nodes = stats.querySelectorAll("b"), t0 = performance.now(), fmt = (v) => Math.round(v).toLocaleString("en-IN");
     stats.querySelectorAll("[data-k]").forEach((n) => (n.textContent = t(n.dataset.k)));
-    (function up(n) { const k = Math.min(1, (n - t0) / 850), e = 1 - Math.pow(1 - k, 3);
+    (function up(n) { const k = Math.max(0, Math.min(1, (n - t0) / 850)), e = 1 - Math.pow(1 - k, 3);
       nodes[0].textContent = fmt(statVals[0] * e); nodes[1].textContent = fmt(statVals[1] * e); nodes[2].textContent = "<" + Math.max(1, Math.round(statVals[2] * e)) + "s";
       if (k < 1 && stats.classList.contains("in")) requestAnimationFrame(up); })(t0);
   }

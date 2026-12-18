@@ -40,7 +40,7 @@
     { file: "Cappadocia_Aerial_View_Landscape.jpg", lic: "see Commons page", kind: "activity" },
     { file: "Coral_Reef.jpg", lic: "Public domain · US FWS", dest: "maldives", kind: "activity" },
   ];
-  const AD_VER = "v20";   // bump with the ad: a tab that saw an older ad sees the new one once
+  const AD_VER = "v21";   // bump with the ad: a tab that saw an older ad sees the new one once
   const SND = window.SS_ADSOUND || null;
   const BT = (SND && SND.BEAT) || 60 / 112, SHOT = BT * 4, TRANS = BT * 1.7;   // 4 beats a photo (~2.1 s): ~0.9 s glide, then a hold
   // the ad: 10 photos, one word each (problem → tension → turn), the cut sound matched to each glide
@@ -233,7 +233,7 @@
   function countStats() {
     const nodes = stats.querySelectorAll("b"), t0 = performance.now(), fmt = (v) => Math.round(v).toLocaleString("en-IN");
     stats.querySelectorAll("[data-k]").forEach((n) => (n.textContent = t(n.dataset.k)));
-    (function up(n) { const k = Math.min(1, (n - t0) / 850), e = 1 - Math.pow(1 - k, 3);
+    (function up(n) { const k = Math.max(0, Math.min(1, (n - t0) / 850)), e = 1 - Math.pow(1 - k, 3);
       nodes[0].textContent = fmt(statVals[0] * e); nodes[1].textContent = fmt(statVals[1] * e); nodes[2].textContent = "<" + Math.max(1, Math.round(statVals[2] * e)) + "s";
       if (k < 1 && stats.classList.contains("in")) requestAnimationFrame(up); })(t0);
   }
@@ -268,7 +268,7 @@
     } },
     { r: "tour.r2", h: "tour.h2", v(box) {
       const ch = el("div", "rt-bars"), H8 = [0.42, 0.5, 0.47, 0.61, 0.72, 0.92, 0.8, 0.66];
-      H8.forEach((v, i) => { const c = el("div", "rt-col"), band = el("i", "rt-band"), bar = el("b", "rt-bar1"); band.style.height = Math.min(100, (v + 0.12) * 100) + "%"; band.style.bottom = Math.max(0, (v - 0.12) * 100) + "%"; bar.style.height = v * 100 + "%"; c.style.setProperty("--d", i * 0.07 + "s"); c.append(band, bar); ch.append(c); });
+      H8.forEach((v, i) => { const c = el("div", "rt-col"), band = el("i", "rt-band"), bar = el("b", "rt-bar1"); const lo = Math.max(0, v - 0.12), hi = Math.min(1, v + 0.12); band.style.bottom = lo * 100 + "%"; band.style.height = (hi - lo) * 100 + "%"; bar.style.height = v * 100 + "%"; c.style.setProperty("--d", i * 0.07 + "s"); c.append(band, bar); ch.append(c); });
       const lg = el("p", "rt-note"); lg.append(el("i", "rt-sw"), " " + t("tour.band")); box.append(ch, lg);
     } },
     { r: "tour.r3", h: "tour.h3", v(box) {
@@ -288,9 +288,9 @@
       [["tour.rule", 31.8, "old"], ["tour.ss", 81.0, "new"]].forEach((r, i) => {
         const row = el("div", "rt-cmp " + r[2]), tr = el("div", "rt-track"), fill = el("b"), val = el("span", "rt-val", "₹0.0 L");
         fill.style.setProperty("--w", (r[1] / 81 * 100).toFixed(1) + "%"); fill.style.setProperty("--d", i * 0.25 + "s"); tr.append(fill);
-        row.append(el("span", "rt-k", t(r[0])), tr, val); box.append(row); count(val, r[1], 900, (v) => "₹" + v.toFixed(1) + " L", 150 + i * 250);
+        row.append(el("span", "rt-k", t(r[0])), tr, val); box.append(row); count(val, r[1], 600, (v) => "₹" + v.toFixed(1) + " L", 100 + i * 150);
       });
-      const d = el("p", "rt-big up"), b = el("b", null, "+₹0.0 L"); d.append(b, " " + t("tour.replay")); box.append(d); count(b, 49.2, 900, (v) => "+₹" + v.toFixed(1) + " L", 700);
+      const d = el("p", "rt-big up"), b = el("b", null, "+₹0.0 L"); d.append(b, " " + t("tour.replay")); box.append(d); count(b, 49.2, 600, (v) => "+₹" + v.toFixed(1) + " L", 450);
     } },
     { r: "tour.r6", h: "tour.h6", v(box) {
       const ch = el("div", "rt-chain");
