@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" role="img" aria-label="STOCKSHOCK end card: a bolt draws itself, STOCKSHOCK writes itself stroke by stroke, lightning strikes the word, then Inventory, invested.">
+  <!-- The ad's end card (frontend/index.html .reel-end + lens.js endcard()), redrawn as a looping animated SVG for the README.
+       Same bolt path, word, colours and timing as the site: bolt 0-0.7 s, word written 0.3-1.8 s, fill 1.55 s, strike 1.7 s,
+       tagline 2.05 s, event line 2.3 s. Loops every 7 s. Renderers without SMIL show the finished card. One flash per loop. -->
+  <defs>
+    <radialGradient id="stage" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#15102e"/><stop offset=".6" stop-color="#0b0918"/><stop offset="1" stop-color="#050409"/></radialGradient>
+    <linearGradient id="shock" x1="0" x2="1"><stop offset="0" stop-color="#ffd21f"/><stop offset=".55" stop-color="#ff3d81"/><stop offset="1" stop-color="#2ee6f0"/>
+      <animate attributeName="x1" values="0;-.6;0" dur="7s" repeatCount="indefinite"/><animate attributeName="x2" values="1;1.6;1" dur="7s" repeatCount="indefinite"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#9d7bff" stroke-opacity=".08"/></pattern>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="arc" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+
+  <rect width="1200" height="560" fill="url(#stage)"/>
+  <rect width="1200" height="560" fill="url(#grid)"/>
+
+  <g>
+    <animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.9;.9857;1" dur="7s" repeatCount="indefinite"/>
+
+    <!-- the bolt draws itself, then fills -->
+    <g transform="translate(0 140)">
+      <path d="M120 18 52 118h44l-17 92 80-118H112z" fill="#ffd21f" stroke="#ffd21f" stroke-width="4" stroke-linejoin="round" stroke-dasharray="600" stroke-dashoffset="0" filter="url(#glow)">
+        <animate attributeName="stroke-dashoffset" values="600;0;0" keyTimes="0;.1;1" calcMode="spline" keySplines=".65 0 .35 1;0 0 1 1" dur="7s" repeatCount="indefinite"/>
+        <animate attributeName="fill-opacity" values="0;0;1;1" keyTimes="0;.0929;.1429;1" dur="7s" repeatCount="indefinite"/>
+      </path>
+    </g>
+
+    <!-- STOCKSHOCK, written stroke by stroke, then filled; SHOCK takes the volt → pink → cyan gradient -->
+    <text x="660" y="308" text-anchor="middle" font-family="'Space Grotesk','Segoe UI','Helvetica Neue',Arial,sans-serif" font-weight="700" font-size="150" letter-spacing="-6"
+          fill="#ffffff" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="1100" stroke-dashoffset="0" paint-order="stroke">
+      <animate attributeName="stroke-dashoffset" values="1100;1100;0;0" keyTimes="0;.0429;.2571;1" calcMode="spline" keySplines="0 0 1 1;.65 0 .35 1;0 0 1 1" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="fill-opacity" values="0;0;1;1" keyTimes="0;.2214;.3071;1" dur="7s" repeatCount="indefinite"/>STOCK<tspan fill="url(#shock)" stroke="#ffd21f">SHOCK<animate attributeName="fill-opacity" values="0;0;1;1" keyTimes="0;.2214;.3071;1" dur="7s" repeatCount="indefinite"/></tspan></text>
+
+    <!-- the lightning strike on the word (1.7 s), with one soft flash -->
+    <g opacity="0" filter="url(#arc)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <animate attributeName="opacity" values="0;0;1;.4;1;0;0" keyTimes="0;.2429;.2457;.2571;.2643;.3071;1" dur="7s" repeatCount="indefinite"/>
+      <path d="M742 52 754 86 738 104 760 132 744 158 770 182 756 206 774 236" stroke="#ffffff" stroke-width="4"/>
+      <path d="M742 52 754 86 738 104 760 132 744 158 770 182 756 206 774 236" stroke="#ffd21f" stroke-width="9" stroke-opacity=".45"/>
+      <path d="M760 132 790 146 782 166 806 180" stroke="#ffffff" stroke-width="2"/>
+      <path d="M744 158 720 176 728 194" stroke="#ffffff" stroke-width="1.6"/>
+    </g>
+    <rect width="1200" height="560" fill="#ffffff" opacity="0">
+      <animate attributeName="opacity" values="0;0;.3;0;0" keyTimes="0;.2429;.2471;.2786;1" dur="7s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- tagline and event line rise in -->
+    <g>
+      <animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.2929;.3929;1" dur="7s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0 18;0 18;0 0;0 0" keyTimes="0;.2929;.3929;1" calcMode="spline" keySplines="0 0 1 1;.16 1 .3 1;0 0 1 1" dur="7s" repeatCount="indefinite"/>
+      <text x="600" y="404" text-anchor="middle" font-family="'Space Grotesk','Segoe UI','Helvetica Neue',Arial,sans-serif" font-weight="600" font-size="34" fill="#ffffff">Inventory, invested.</text>
+    </g>
+    <g>
+      <animate attributeName="opacity" values="0;0;1;1" keyTimes="0;.3286;.4286;1" dur="7s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0 14;0 14;0 0;0 0" keyTimes="0;.3286;.4286;1" calcMode="spline" keySplines="0 0 1 1;.16 1 .3 1;0 0 1 1" dur="7s" repeatCount="indefinite"/>
+      <text x="600" y="446" text-anchor="middle" font-family="'IBM Plex Mono',Consolas,Menlo,monospace" font-weight="600" font-size="13" letter-spacing="4" fill="#ffd21f">VOYAGEHACK 4.0 · TBO · TEAM TABLE FOR TWO</text>
+    </g>
+  </g>
+
+  <!-- cinema letterbox, as in the ad -->
+  <rect width="1200" height="44" fill="#000"/>
+  <rect y="516" width="1200" height="44" fill="#000"/>
+</svg>

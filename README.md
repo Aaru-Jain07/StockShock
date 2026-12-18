@@ -18,7 +18,7 @@
 
 **Team _Table For Two_ — Aaradhya Jain · Aaditya Kore · Dwarkadas J. Sanghvi College of Engineering, Mumbai**
 
-<img src="docs/screens/ad-endcard.jpg" alt="STOCKSHOCK: the ad's end card" width="88%">
+<img src="docs/endcard.svg" alt="STOCKSHOCK: the ad's end card, animated: the bolt draws itself, STOCKSHOCK writes itself, lightning strikes it, then Inventory, invested." width="88%">
 
 </div>
 
@@ -254,6 +254,7 @@ PHOTO_CREDITS.md     licences and sources of the ad's photos
 | ![Sign-in scene](docs/screens/signin.jpg) | ![World map](docs/screens/overview.jpg) |
 | ![Volt answering in Bengali](docs/screens/volt-bengali.jpg) | ![Guided tour](docs/screens/tour.jpg) |
 | ![Landing in Urdu](docs/screens/landing-urdu.jpg) | ![Photo reel](docs/screens/reel.jpg) |
+| ![The ad's end card](docs/screens/ad-endcard.jpg) | |
 </details>
 
 ## Responsible design
