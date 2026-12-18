@@ -66,36 +66,44 @@ def weather(lat: float, lon: float) -> dict:
     return _cached(f"w:{lat:.2f},{lon:.2f}", fetch)
 
 
+def _fx_fetch():
+    # two free, keyless sources: a cold start or a blip on one no longer shows FX as unavailable
+    try:
+        d = _get("https://open.er-api.com/v6/latest/INR", timeout=6.0)
+        if d.get("result") != "success":
+            raise RuntimeError("fx")
+        return {"status": "live", "source": "open.er-api.com", "updated": d.get("time_last_update_utc"), "rates": d["rates"]}
+    except Exception:
+        last = None
+        for url in ("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/inr.json",
+                    "https://latest.currency-api.pages.dev/v1/currencies/inr.json"):
+            try:
+                d = _get(url, timeout=6.0)
+                rates = {k.upper(): v for k, v in (d.get("inr") or {}).items() if isinstance(v, (int, float))}
+                if not rates:
+                    raise RuntimeError("fx")
+                return {"status": "live", "source": "fawazahmed0/currency-api", "updated": d.get("date"), "rates": rates}
+            except Exception as e:
+                last = e
+        raise last or RuntimeError("fx")
+
+
+def fx_rates() -> dict:
+    """INR rates against every currency, cached. One cache entry shared by the live panel and the daily map, so both
+    always see the same shape (status, source, updated, rates)."""
+    return _cached("fx:INR", _fx_fetch)
+
+
 def fx(cc: str | None) -> dict:
     cur = CURRENCY.get((cc or "").upper(), "USD")
     if cur == "INR":          # an Indian city: show the rate that matters for international inventory
         cur = "USD"
 
-    def fetch():
-        # two free, keyless sources: a cold start or a blip on one no longer shows FX as unavailable
-        try:
-            d = _get("https://open.er-api.com/v6/latest/INR", timeout=6.0)
-            if d.get("result") != "success":
-                raise RuntimeError("fx")
-            return {"status": "live", "source": "open.er-api.com", "updated": d.get("time_last_update_utc"), "rates": d["rates"]}
-        except Exception:
-            last = None
-            for url in ("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/inr.json",
-                        "https://latest.currency-api.pages.dev/v1/currencies/inr.json"):
-                try:
-                    d = _get(url, timeout=6.0)
-                    rates = {k.upper(): v for k, v in (d.get("inr") or {}).items() if isinstance(v, (int, float))}
-                    if not rates:
-                        raise RuntimeError("fx")
-                    return {"status": "live", "source": "fawazahmed0/currency-api", "updated": d.get("date"), "rates": rates}
-                except Exception as e:
-                    last = e
-            raise last or RuntimeError("fx")
-    r = _cached("fx:INR", fetch)
+    r = fx_rates()
     if r.get("status") == "unavailable":
         return {**r, "currency": cur}
-    rate = r["rates"].get(cur)
-    return {"status": r["status"], "source": r["source"], "updated": r.get("updated"), "cached": r.get("cached"),
+    rate = (r.get("rates") or {}).get(cur)
+    return {"status": r.get("status", "live"), "source": r.get("source", "open.er-api.com"), "updated": r.get("updated"), "cached": r.get("cached"),
             "stale": r.get("stale", False), "currency": cur, "per_inr": rate,
             "inr_per_unit": round(1 / rate, 4) if rate else None}
 

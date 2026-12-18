@@ -162,7 +162,7 @@ def fare_index(dest_id: str, kind: str, day: date) -> float:
 def _fx_today(day: date) -> dict:
     """{currency: (per_inr today, per_inr on the previous snapshot day)} from the live feed, snapshotted per day."""
     from . import live
-    r = live._cached("fx:INR", lambda: {**live._get("https://open.er-api.com/v6/latest/INR"), "status": "live"})
+    r = live.fx_rates()
     rates = r.get("rates") if isinstance(r, dict) else None
     if not rates:
         return {}
