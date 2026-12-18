@@ -7,6 +7,9 @@ const API = (window.STOCKSHOCK_API || "") + "/api";
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FINE = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const LITE = (navigator.hardwareConcurrency || 8) <= 4;
+// v16: the landing is light by default (BriefReady's flow): the hero is a CSS-3D photo ring (ring.js), no WebGL scroll film,
+// no scroll-linked wire. ?film=1 brings the Three.js film back for anyone who wants it.
+const FILM = /[?&]film=1/.test(location.search);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (n) => Math.round(n).toLocaleString("en-IN");
@@ -32,7 +35,7 @@ const LOAD = {
   health: getJSON(API + "/health", 4000).then(() => (DATA.ping = Math.round(performance.now() - T0))),
   radar: getJSON(API + "/radar?limit=25", 9000).then((d) => (DATA.radar = d)),
   cat: getJSON(API + "/catalog", 9000).then((d) => (DATA.cat = d)),
-  gl: import("three").then((m) => (DATA.THREE = m)),
+  gl: FILM ? import("three").then((m) => (DATA.THREE = m)) : Promise.resolve(null),
 };
 
 /* ---------------------------------------------------------------- sound: procedural electricity (no audio files) */
@@ -102,7 +105,7 @@ function boot() {
   const MSG = {
     land: () => ["land mask", `${DATA.land.naturalWidth}×${DATA.land.naturalHeight} · natural earth 1:50m`], top: () => ["city lights", `${fmt(DATA.top.length)} cities`],
     health: () => ["engine ping", `${DATA.ping} ms`], radar: () => ["radar scan", `${DATA.radar.scanned} destinations · ${DATA.radar.rows.length} picks`],
-    cat: () => ["catalog", `${DATA.cat.destinations.length} featured · 1,71,567 searchable`], gl: () => ["3D engine", `three r${DATA.THREE.REVISION} · local`],
+    cat: () => ["catalog", `${DATA.cat.destinations.length} featured · 1,71,567 searchable`], gl: () => (DATA.THREE ? ["3D engine", `three r${DATA.THREE.REVISION} · local`] : ["photo ring", "CSS 3D · no WebGL needed"]),
   };
   const FAIL = { land: "land mask", top: "city lights", health: "engine ping", radar: "radar scan", cat: "catalog", gl: "3D engine" };
   Object.entries(LOAD).forEach(([k, p]) => p.then(() => { got[k] = 1; line(...MSG[k]()); }, () => { got[k] = 1; line(FAIL[k], k === "gl" ? "unavailable · 2D mode" : "offline · fallback", false); }));
@@ -217,7 +220,7 @@ function actsUI() {
 addEventListener("ss:lang", () => {
   acts.list.filter((s) => s.classList.contains("in")).forEach((s) => $$("[data-scramble]", s).forEach((el) => { delete el.dataset.done; decode(el); }));
   const a = acts.cur; const h = $("#hudAct"); if (h) h.textContent = `ACT ${String(a).padStart(2, "0")} // ${actName(a)}`;
-  if (typeof buildWire === "function") setTimeout(() => { try { buildWire(); } catch (e) {} }, 60);
+  if (FILM && typeof buildWire === "function") setTimeout(() => { try { buildWire(); } catch (e) {} }, 60);
 });
 addEventListener("ss:reel", () => { snd.zap(0.9); setTimeout(() => snd.crackle(0.5), 120); });
 addEventListener("ss:meter", (e) => { const d = e.detail || {}; if (d.kind === "arc") snd.crackle(0.35 + (d.k || 0) * 0.4); else { snd.zap(0.55); bump("shock"); } });
@@ -534,13 +537,14 @@ function livePill() {
 }
 
 /* ---------------------------------------------------------------- UI layer: everything below runs with or without WebGL */
-snd.init(); boot(); reticle(); magnets(); actsUI(); wireUI(); ticker(); livePill(); demo.bind(); measureFilm();
+snd.init(); boot(); reticle(); magnets(); actsUI(); if (FILM) wireUI(); ticker(); livePill(); demo.bind(); measureFilm();
 
 /* ================================================================ 3D film */
-LOAD.gl.then(async (THREE) => {
+if (FILM) LOAD.gl.then(async (THREE) => {
   try { await film3d(THREE); }
   catch (e) { console.warn("3D disabled:", e); noGL(); }
 }, noGL);
+else document.body.classList.add("no-gl", "lite");   // a static gradient behind the acts; nothing renders per frame
 function noGL() { document.body.classList.add("no-gl"); $("#no3d").hidden = false; setTimeout(() => $("#no3d").classList.add("fade"), 4000); }
 
 async function film3d(THREE) {

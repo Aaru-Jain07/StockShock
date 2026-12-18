@@ -20,6 +20,7 @@
 
 | # | Do this | What you'll see |
 |---|---|---|
+| 0 | Short on time? Press **Judges: 1-click demo** on the landing | An on-device demo account and the guided tour of the command centre |
 | 1 | Open `http://localhost:8000` and move the mouse left/right | The **Shock Meter** swings demand −30…+30% and reads the engine's own stress test |
 | 2 | Scroll the acts, switch the language to தமிழ் or اردو | A 3D camera flies through 7 acts; every page re-renders live, Urdu mirrors right-to-left |
 | 3 | Click **Sign in → Create account** and type | A wall of stock crates ripples with every keystroke, the 3D bolt charges, the 👁 eye reveals the password |
@@ -54,6 +55,15 @@ flowchart LR
   G --> DB[(SQLite<br/>ledger + outbox)]
   G --> X[Open-Meteo · FX<br/>Twilio · SMTP · webhook]
 ```
+
+## 🧩 v16 · the BriefReady way: one flow for the landing, sign-in, command centre and ad
+
+- **Command centre, BriefReady layout**: a top bar (back, ⌘K command menu, engine speed, clock, language, sound, 🔔 alerts, 📖 user guide, ▶ guided tour, ⌨ shortcuts, account) · on the left **today's places**, best opportunity first, with a filter, **+ New plan** and a **▦ Board** of every place as cards · in the middle the ten modules as **tabs** (keys 1–9, 0) · on the right **Volt docked as the assistant thread** with an **activity log** under it · a shortcuts footer. On a narrow screen Volt and the places list slide in.
+- **Data in under a second**: the server warms the forecasts, the radar and the world atlas when it starts (the atlas went from ~3.5 s cold to ~5 ms). The browser keeps read-only engine answers for 10 minutes (same day only), so a reload paints at once while a fresh copy loads quietly, and a **service worker** keeps the pages and the last answers for offline use.
+- **The ad is BriefReady's photo ring**: the photos stand in a CSS-3D ring and the camera tours it, with a lightning strike on the bolt cuts and the same procedural soundtrack, then the ring keeps turning slowly behind the hero with today's engine captions. No WebGL, so it runs on any laptop. The old WebGL film is still there with `?film=1`.
+- **Lighter landing**: Three.js is no longer loaded by default, the scroll-linked wire is off, fonts are down to two families (the Indian script fonts load only when that language is picked), and the ring loop is capped at 30 fps and pauses off-screen.
+- **Judges get in with one click**: *Judges: 1-click demo + 2-minute tour* on the landing (`signin.html?demo=1`) opens an on-device demo account and starts the 8-step guided tour, which now also shows the places list, the command menu, Volt's panel and the guide.
+- **User guide** (`guide.html`) and **System status** (`status.html`, which runs `/api/selftest`: catalog, world search, forecast + buy plan, radar, atlas, ledger chain and live feeds, each timed).
 
 ## 🎞 v15 · a calmer, longer ad and a smoother landing
 

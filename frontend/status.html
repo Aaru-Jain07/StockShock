@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System status · STOCKSHOCK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="pages.css?v=16">
+</head>
+<body>
+<main class="doc">
+  <header class="doc-top">
+    <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19 2 6 18h8l-3 12 15-18h-9z"/></svg>STOCKSHOCK</a>
+    <nav aria-label="Pages"><a href="index.html">Home</a><a href="guide.html">User guide</a><a href="status.html" aria-current="page">Status</a><a href="console.html#/console/overview">Command centre</a></nav>
+  </header>
+  <h1>System status</h1>
+  <p class="lead">A live self-test: each check calls the real engine and times it.</p>
+  <div class="card"><p class="big-state" id="state" aria-live="polite">Running checks…</p><p class="muted small" id="meta"></p></div>
+  <table><thead><tr><th>Check</th><th>Result</th><th style="text-align:right">Time</th></tr></thead><tbody id="rows"></tbody></table>
+  <p class="muted small" id="note"></p>
+  <p><button class="btn btn-ghost" id="again" type="button">Run again</button></p>
+</main>
+<script>
+(function () {
+  const API = (window.STOCKSHOCK_API || "") + "/api";
+  const $ = (s) => document.querySelector(s);
+  const td = (text, cls) => { const e = document.createElement("td"); if (cls) e.className = cls; e.textContent = text; return e; };
+  async function run() {
+    $("#state").textContent = "Running checks…"; $("#rows").textContent = ""; const t0 = performance.now();
+    try {
+      const r = await fetch(API + "/selftest", { cache: "no-store" }); const j = await r.json();
+      const ms = Math.round(performance.now() - t0);
+      $("#state").textContent = j.ok ? "✓ All systems working" : "✕ Something failed";
+      $("#state").className = "big-state " + (j.ok ? "ok" : "bad");
+      $("#meta").textContent = `${(j.checks || []).length} checks · ${ms} ms round trip · ${new Date().toLocaleString()}`;
+      (j.checks || []).forEach((c) => { const tr = document.createElement("tr"); tr.append(td(c.name), td((c.ok ? "✓ " : "✕ ") + (c.detail || ""), c.ok ? "ok" : "bad"), td(c.ms + " ms", "n")); $("#rows").appendChild(tr); });
+      $("#note").textContent = j.note || "";
+    } catch (e) {
+      $("#state").textContent = "✕ The engine is not reachable from this page"; $("#state").className = "big-state bad";
+      $("#meta").textContent = "If the site is a static deploy without the Python server, the console uses its built-in fallbacks.";
+    }
+  }
+  $("#again").addEventListener("click", run); run();
+})();
+</script>
+</body>
+</html>

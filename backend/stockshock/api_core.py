@@ -73,11 +73,45 @@ def _resolve_many(ids: list) -> list:
     return out
 
 
+def _selftest() -> dict:
+    """The /status page: run each subsystem once, time it, and report pass/fail. Read-only, no side effects."""
+    import time
+    checks = []
+
+    def run(name, fn):
+        t0 = time.perf_counter()
+        try:
+            detail = fn()
+            ok = True
+        except Exception as e:  # a failed check is a result, not an error
+            detail, ok = str(e)[:160], False
+        checks.append({"name": name, "ok": ok, "ms": round((time.perf_counter() - t0) * 1000, 1), "detail": detail})
+
+    def size(route, params=None):
+        code, out = handle(route, params or {})
+        if code != 200:
+            raise RuntimeError(out.get("error", f"HTTP {code}"))
+        lists = [len(v) for v in out.values() if isinstance(v, list)]
+        return f"{max(lists) if lists else len(out)} rows"
+
+    run("catalog", lambda: size("catalog"))
+    run("world search (171k cities)", lambda: size("search", {"q": "par"}))
+    run("forecast + buy plan (Goa)", lambda: size("plan", {"dest": "goa"}))
+    run("radar", lambda: size("radar"))
+    run("world atlas (today)", lambda: size("atlas"))
+    run("ledger hash chain", lambda: size("ledger/verify"))
+    run("live feeds", lambda: size("live"))
+    return {"ok": all(c["ok"] for c in checks), "checks": checks,
+            "note": "Booking history is simulated (TBO's is not public); cities, airports and distances are real."}
+
+
 def handle(route: str, params: dict) -> tuple[int, dict]:
     """route: 'catalog' | 'plan' | 'frontier' | 'health'. params: query-string values or JSON body."""
     try:
         if route == "health":
             return 200, {"ok": True}
+        if route == "selftest":
+            return 200, _selftest()
         if route == "catalog":
             return 200, service.catalog()
         if route == "search":
@@ -119,6 +153,7 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
             out = service.warm(_resolve_many(ids) if ids else None, weeks=_num(params.get("weeks"), 8, int))
             if not ids:
                 handle("radar", {})          # the Overview's alerts and the Radar tab
+                handle("atlas", {})          # the Overview's world map: the first open is instant, not ~3 s cold
             return 200, out
         if route == "radar":
             ids = _ids(params)

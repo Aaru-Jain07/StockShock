@@ -491,7 +491,18 @@
     if (vars) s = s.replace(/\{(\w+)\}/g, (_, v) => (vars[v] ?? ""));
     return s;
   };
+  /* v16: only the Latin fonts block the first paint; the Noto face for a script is fetched the first time that language
+     is shown (Google Fonts then downloads just the unicode-range subsets the page actually uses) */
+  const FONT = { hi: "Noto+Sans+Devanagari", mr: "Noto+Sans+Devanagari", bn: "Noto+Sans+Bengali", as: "Noto+Sans+Bengali", te: "Noto+Sans+Telugu",
+    ta: "Noto+Sans+Tamil", gu: "Noto+Sans+Gujarati", pa: "Noto+Sans+Gurmukhi", kn: "Noto+Sans+Kannada", or: "Noto+Sans+Oriya",
+    ml: "Noto+Sans+Malayalam", ur: "Noto+Nastaliq+Urdu", ar: "Noto+Sans+Arabic", ja: "Noto+Sans+JP" };
+  const fontsAdded = new Set();
+  function font(l) {
+    const f = FONT[l]; if (!f || fontsAdded.has(f) || !document.head) return; fontsAdded.add(f);
+    const k = document.createElement("link"); k.rel = "stylesheet"; k.href = `https://fonts.googleapis.com/css2?family=${f}:wght@400;600&display=swap`; document.head.appendChild(k);
+  }
   function apply(root = document) {
+    font(lang);
     document.documentElement.lang = lang;
     document.documentElement.dir = RTL.has(lang) ? "rtl" : "ltr";
     root.querySelectorAll("[data-i18n]").forEach((el) => { const v = t(el.dataset.i18n); if (el.textContent !== v) { el.textContent = v; if (el._iv) { clearInterval(el._iv); el._iv = null; } } });

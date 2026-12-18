@@ -48,9 +48,29 @@
   // ---------- API with response cache and per-channel cancel ----------
   const cache = new Map(), inflight = {};
   let lastMs = null;
+  // v16: read-only engine answers also persist in localStorage for 10 minutes (same day only), so a reload or a
+  // return visit paints from disk at once while a quiet background fetch refreshes them
+  const PERSIST = /^\/(catalog|plan|radar|portfolio|frontier|search)\b/, TTL = 6e5, DAY = new Date().toDateString();
+  const disk = {
+    get(k) { try { const v = JSON.parse(localStorage.getItem("ssc:" + k) || "null"); return v && v.d === DAY && Date.now() - v.t < TTL ? v.v : null; } catch (e) { return null; } },
+    set(k, v) {
+      const s = JSON.stringify({ t: Date.now(), d: DAY, v });
+      if (s.length > 400000) return;
+      try { localStorage.setItem("ssc:" + k, s); }
+      catch (e) { try { Object.keys(localStorage).filter((x) => x.startsWith("ssc:")).forEach((x) => localStorage.removeItem(x)); localStorage.setItem("ssc:" + k, s); } catch (e2) {} }
+    }
+  };
   async function api(path, { channel, body } = {}) {
     const key = path + (body ? JSON.stringify(body) : "");
     if (cache.has(key)) return cache.get(key);
+    if (!body && PERSIST.test(path)) {
+      const hit = disk.get(key);
+      if (hit) {
+        cache.set(key, hit); lastMs = 0; tele("ok");
+        fetch(API + path).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { cache.set(key, d); disk.set(key, d); } }).catch(() => {});
+        return hit;
+      }
+    }
     if (channel && inflight[channel]) inflight[channel].abort();
     const ctl = new AbortController(); if (channel) inflight[channel] = ctl;
     const t0 = performance.now();
@@ -62,6 +82,7 @@
       lastMs = Math.round(performance.now() - t0); tele("ok");
       if (cache.size > 120) cache.delete(cache.keys().next().value);
       cache.set(key, data);
+      if (!body && PERSIST.test(path)) disk.set(key, data);
       return data;
     } catch (e) { if (e.name !== "AbortError") tele("err"); throw e; }
     finally { if (channel && inflight[channel] === ctl) delete inflight[channel]; }
@@ -76,7 +97,7 @@
   function tele(kind) {
     const d = $("#teleDot"), t = $("#teleTxt"), p = $("#livePill");
     if (d) d.className = "dot " + kind;
-    if (t) t.textContent = kind === "busy" ? "engine · computing" : kind === "err" ? "engine · offline" : `engine · ${lastMs ?? "–"} ms`;
+    if (t) t.textContent = kind === "busy" ? "engine · computing" : kind === "err" ? "engine · offline" : (lastMs === 0 ? "engine · from cache" : `engine · ${lastMs ?? "–"} ms`);
     if (p && kind === "ok") { p.classList.add("on"); $("#liveTxt").textContent = `Engine online · ${lastMs} ms`; }
   }
 

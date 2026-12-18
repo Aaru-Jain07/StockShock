@@ -231,13 +231,13 @@
   });
 
   /* ---------- 7. keyboard: modules, j/k through rows, Enter for proof, palette, help ---------- */
-  const MODS = ["overview", "radar", "portfolio", "flights", "hotels", "experiences", "orders"];
+  const MODS = ["overview", "radar", "portfolio", "flights", "hotels", "experiences", "orders", "lab", "ledger", "live"];   // 1–9, 0 (BriefReady's tab keys)
   const rowsNow = () => $$(".view.on #planList .line, .view.on #pfLines tr, .view.on #rdBody tr, .view.on .orders tbody tr").filter((r) => r.offsetParent);
   let kIdx = -1;
   const focusRow = (i) => { const rows = rowsNow(); if (!rows.length) return; kIdx = (i + rows.length) % rows.length; rows.forEach((r, j) => r.classList.toggle("kfocus", j === kIdx)); rows[kIdx].scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" }); snd.crackle(0.3); };
   const help = el("div", "kbd-help", null, { role: "dialog", "aria-label": "Keyboard shortcuts" }); help.hidden = true;
   { const box = el("div", "kbd-in"); box.appendChild(el("p", "eyebrow", "KEYBOARD"));
-    [...MODS.map((m, i) => [String(i + 1), m]), ["J / K", "move through rows"], ["Enter", "open the evidence for a row"], ["/", "search a city"], ["Ctrl/⌘ K", "command palette"], ["?", "this panel"], ["Esc", "close"]]
+    [...MODS.map((m, i) => [String((i + 1) % 10), m]), ["J / K", "move through rows"], ["Enter", "open the evidence for a row"], ["/", "search a city"], ["Ctrl/⌘ K", "command palette"], ["?", "this panel"], ["Esc", "close"]]
       .forEach(([k, t]) => { const r = el("div"); r.appendChild(el("kbd", "", k)); r.appendChild(el("span", "", t)); box.appendChild(r); });
     help.appendChild(box); document.body.appendChild(help); help.addEventListener("click", () => (help.hidden = true)); }
   addEventListener("keydown", (e) => {
@@ -247,7 +247,7 @@
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
     if (typing) return;
     if (e.key === "?") { help.hidden = !help.hidden; return; }
-    if (/^[1-7]$/.test(e.key)) { location.hash = "#/console/" + MODS[+e.key - 1]; return; }
+    if (/^[0-9]$/.test(e.key)) { location.hash = "#/console/" + MODS[(+e.key + 9) % 10]; return; }
     if (e.key === "j" || e.key === "k") { focusRow(kIdx + (e.key === "j" ? 1 : -1)); return; }
     if (e.key === "Enter" && kIdx >= 0) {
       const r = rowsNow()[kIdx]; if (!r) return;
@@ -265,7 +265,10 @@
     box.append(el("p", "eyebrow", "COMMAND"), inp, list); wrap.appendChild(box); document.body.appendChild(wrap);
     const PLANNERS = ["flights", "hotels", "experiences"];
     const base = () => [
-      ...MODS.map((m, i) => ({ t: `Go to ${m}`, k: `${i + 1}`, run: () => (location.hash = "#/console/" + m) })),
+      ...MODS.map((m, i) => ({ t: `Go to ${m}`, k: `${(i + 1) % 10}`, run: () => (location.hash = "#/console/" + m) })),
+      { t: "Guided tour", k: "tour", run: () => window.SS_TOUR && SS_TOUR.start(true) },
+      { t: "User guide", k: "guide", run: () => (window.SS_SHELL ? SS_SHELL.guide() : (location.href = "guide.html")) },
+      { t: "System status (self-test)", k: "status", run: () => (location.href = "status.html") },
       ...["careful", "balanced", "bold"].map((r) => ({ t: `Risk appetite: ${r}`, k: "planner", run: () => { const b = $(`.view.on .rk[data-v="${r}"]`); if (b) b.click(); else toast("Open Flights, Hotels or Experiences first"); } })),
       { t: "Add Radar's top picks to the portfolio", k: "portfolio", run: () => { location.hash = "#/console/portfolio"; setTimeout(() => { const b = $("#pfFromRadar"); if (b) b.click(); }, 400); } },
       { t: "Back to the landing page", k: "home", run: () => (location.href = "index.html") },
@@ -298,6 +301,7 @@
     function open() { wrap.hidden = false; inp.value = ""; filter(); inp.focus(); snd.crackle(0.6); }
     function close() { wrap.hidden = true; }
     inp.addEventListener("input", filter);
+    window.SS_POLISH = Object.assign(window.SS_POLISH || {}, { palette: open, help: () => (help.hidden = !help.hidden) });
     inp.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); hi = (hi + (e.key === "ArrowDown" ? 1 : -1) + items.length) % Math.max(1, items.length); render(); }
       if (e.key === "Enter") { e.preventDefault(); choose(hi); }
@@ -356,7 +360,7 @@
 
   /* ---------- 10. footer: shortcuts + engine latency, re-rendered only when the signature changes ---------- */
   function footer() {
-    const f = el("div", "hud-foot"), keys = el("span", "hf-keys", "1–7 MODULES · J/K ROWS · ENTER EVIDENCE · / SEARCH · CTRL/⌘ K COMMAND · ? HELP"), eng = el("span", "hf-eng", "ENGINE —");
+    const f = el("div", "hud-foot"), keys = el("span", "hf-keys", "1–9, 0 TABS · J/K ROWS · ENTER EVIDENCE · / SEARCH · CTRL/⌘ K COMMAND · ? HELP"), eng = el("span", "hf-eng", "ENGINE —");
     f.append(keys, eng); document.body.appendChild(f);
     let sig = "";
     const poll = async () => {

@@ -1,0 +1,22 @@
+/* v16 · the user guide and the status page: plain reading pages in the STOCKSHOCK look */
+.doc { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 28px 20px 80px; }
+.doc-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 26px; }
+.doc-top .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); text-decoration: none; font: 700 16px var(--display); letter-spacing: .04em; }
+.doc-top .brand svg { width: 22px; height: 22px; fill: var(--volt); }
+.doc-top nav { margin-left: auto; display: flex; gap: 14px; flex-wrap: wrap; }
+.doc-top nav a { color: var(--muted); text-decoration: none; font: 500 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.doc-top nav a:hover, .doc-top nav a[aria-current] { color: var(--volt); }
+.doc h1 { font: 700 clamp(30px, 5vw, 46px)/1.05 var(--display); margin: 0 0 8px; }
+.doc h2 { font: 600 12px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--volt); margin: 34px 0 10px; }
+.doc p, .doc li { font-size: 15.5px; line-height: 1.65; }
+.doc li { margin: 4px 0; }
+.doc .lead { color: var(--muted); font-size: 17px; }
+.doc kbd { font: 600 12px var(--mono); padding: 1px 6px; border: 1px solid var(--line-2); border-radius: 3px; }
+.doc .card { border: 1px solid var(--line-2); padding: 16px 18px; margin: 12px 0; background: rgba(21, 17, 41, .6); box-shadow: 5px 5px 0 rgba(255, 210, 31, .14); }
+.doc .cta { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0; }
+.doc table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.doc th, .doc td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); }
+.doc th { font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.doc td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.ok { color: var(--good); } .bad { color: var(--pink); }
+.big-state { font: 700 22px var(--display); display: flex; align-items: center; gap: 10px; }

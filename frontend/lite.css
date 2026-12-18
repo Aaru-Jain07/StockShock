@@ -1,0 +1,39 @@
+/* STOCKSHOCK v16 · the light landing (BriefReady flow): the ad's CSS-3D photo ring, a static gradient behind the acts
+   (no per-frame WebGL), and the judge buttons. Loaded after v9.css. */
+body.lite .gl { background: radial-gradient(900px 600px at 78% 22%, rgba(157, 123, 255, .16), transparent 70%), radial-gradient(760px 520px at 8% 82%, rgba(46, 230, 240, .10), transparent 62%), radial-gradient(520px 420px at 50% 55%, rgba(255, 210, 31, .05), transparent 70%), #07060f; }
+body.lite .wire, body.lite .wire-cv, body.lite .spark-head, body.lite #hudCam { display: none; }
+
+/* the ring: photos stand in a circle in CSS 3D; the camera is the .world transform (ring.js) */
+.reel.ring .reel-stage { inset: 0; perspective: 1000px; perspective-origin: 50% 50%; overflow: hidden; background: radial-gradient(ellipse at 50% 60%, #1a1530, #07060f 72%); }
+.reel.ring .world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
+.reel.ring .ph { position: absolute; left: 0; top: 0; margin: 0; border-radius: 10px; overflow: hidden; contain: strict; opacity: 0; backface-visibility: hidden; background: #100d22; will-change: transform, opacity; }
+.reel.ring .ph img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; }
+.reel.ring .ring-wire { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.reel.ring .ptag { position: absolute; left: 71.67%; top: 25%; transform: translate(calc(-100% + 9px), -50%) translateY(14px); display: grid; gap: 3px; padding: 12px 26px 12px 16px; border-radius: 10px; background: rgba(12, 10, 26, .9); border: 1px solid rgba(255, 255, 255, .16); opacity: 0; transition: opacity .45s cubic-bezier(.16, 1, .3, 1), transform .45s cubic-bezier(.16, 1, .3, 1); max-width: 44%; color: var(--volt, #ffd21f); }
+.reel.ring .ptag i { position: absolute; right: 3px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 5px rgba(255, 255, 255, .08), 0 0 14px currentColor; }
+.reel.ring .ptag b { font: 600 12px var(--pm, "IBM Plex Mono", monospace); letter-spacing: .12em; text-transform: uppercase; }
+.reel.ring .ptag span { font: 500 clamp(15px, 1.5vw, 21px)/1.3 var(--sg, "Space Grotesk", sans-serif); color: #f4f1ff; }
+.reel.ring .ptag.m { color: #ff3d81; border-color: rgba(255, 61, 129, .45); }
+.reel.ring .ptag.c { color: #3ee8a4; border-color: rgba(62, 232, 164, .45); }
+.reel.ring .ptag.q { color: #2ee6f0; border-color: rgba(46, 230, 240, .45); }
+.reel.ring .ph.on .ptag { opacity: 1; transform: translate(calc(-100% + 9px), -50%); }
+body.reel-done .reel.ring .ptag { left: 92%; top: 82%; max-width: 30%; }   /* behind the hero, the tag sits out of the copy's way */
+@media (max-width: 900px) { .reel.ring .ptag { max-width: 70%; left: 68%; } body.reel-done .reel.ring .ptag { display: none; } }
+@media (prefers-reduced-motion: reduce) { .reel.ring .ptag { transition: none; } }
+
+/* judge buttons under the hero CTAs (BriefReady's 1-click demo + guide) */
+.cta-judge { margin-top: 12px; gap: 10px; flex-wrap: wrap; }
+.jbtn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px dashed rgba(255, 210, 31, .55); color: var(--volt, #ffd21f); background: rgba(7, 6, 15, .55); font: 600 12px var(--pm, monospace); letter-spacing: .06em; text-decoration: none; border-radius: 999px; transition: background .25s, color .25s; }
+.jbtn:hover, .jbtn:focus-visible { background: var(--volt, #ffd21f); color: #07060f; outline: none; }
+.jbtn.ghost { border-color: rgba(255, 255, 255, .28); color: rgba(237, 234, 255, .85); }
+.jbtn.ghost:hover, .jbtn.ghost:focus-visible { background: #fff; color: #07060f; }
+body.reel-ad .cta-judge { opacity: 0 !important; pointer-events: none !important; }
+.lfoot-links a { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; }
+.lfoot-links a:hover { color: var(--volt, #ffd21f); }
+
+/* v16 sign-in: the 1-click judge demo */
+.si-judge { margin: 0 0 16px; padding: 12px; border: 1px dashed rgba(255, 210, 31, .45); border-radius: 4px; background: rgba(255, 210, 31, .04); text-align: center; }
+.si-judgeb { width: 100%; justify-content: center; }
+.si-jnote { margin: 8px 0 4px; font-size: 12px; color: var(--muted); }
+.si-jlinks { margin: 0; font-size: 12px; }
+.si-jlinks a { color: var(--cyan); text-decoration: none; }

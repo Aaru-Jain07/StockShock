@@ -192,7 +192,12 @@
   panel.append(head, honest, list, chips, form, spk);
   root.append(panel, bot);
   document.body.appendChild(root);
-  if (window.I18N) { I18N.bindSelects(root); I18N.apply(root); }
+  // v16 (BriefReady layout): in the command centre Volt lives in the right-hand column as the assistant + activity thread;
+  // on narrow screens that column becomes a slide-over that the robot opens and closes
+  const dock = CONSOLE && document.getElementById("voltDock");
+  if (dock) { dock.prepend(panel); panel.hidden = false; root.classList.add("docked"); }
+  const docked = () => dock && getComputedStyle(dock).position !== "fixed";
+  if (window.I18N) { I18N.bindSelects(root); I18N.apply(root); if (dock) { I18N.bindSelects(panel); I18N.apply(panel); } }
 
   /* eyes follow the pointer (lerped, capped), blink on a random timer, mouth moves while talking */
   const eyes = bot.querySelector(".vb-eyes"); const look = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -263,19 +268,21 @@
 
   /* ------------------------------------------------------------ open / close; Volt asks first */
   function open() {
+    if (dock) dock.classList.add("open");
     panel.hidden = false; root.classList.add("open"); badge.hidden = true;
     if (!thread.some((m) => m.key === "v.ask")) push({ who: "volt", key: "v.ask" });
     setTimeout(() => inp.focus({ preventScroll: true }), 60); talk(1400);
   }
-  function shut() { panel.hidden = true; root.classList.remove("open"); }
-  bot.addEventListener("click", () => (panel.hidden ? open() : shut()));
+  function shut() { if (dock) { dock.classList.remove("open"); root.classList.remove("open"); return; } panel.hidden = true; root.classList.remove("open"); }
+  const isOpen = () => (dock ? docked() ? document.activeElement === inp : dock.classList.contains("open") : !panel.hidden);
+  bot.addEventListener("click", () => (isOpen() && !docked() ? shut() : open()));
   close.addEventListener("click", shut);
-  addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) shut(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && (dock ? !docked() && dock.classList.contains("open") : !panel.hidden)) shut(); });
   addEventListener("ss:lang", () => { if (rec) rec.lang = I18N.speech(); render(); });
   render();
   badge.hidden = thread.length > 0;
   // in the command centre Volt opens itself once per tab, so its question is the first thing in the thread
-  if (CONSOLE && !thread.some((m) => m.key === "v.ask")) setTimeout(open, 1600);
+  if (CONSOLE && !thread.some((m) => m.key === "v.ask")) setTimeout(() => (dock && docked() ? push({ who: "volt", key: "v.ask" }) : open()), 1600);
   window.VOLT = { open, close: shut, send, answer, parse };
   void REDUCED;
 })();

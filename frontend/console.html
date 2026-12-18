@@ -9,17 +9,20 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M19 2 6 18h8l-3 12 15-18h-9z' fill='%23FFD21F'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Arabic:wght@400;600&family=Noto+Sans+JP:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Gujarati:wght@400;600&family=Noto+Sans+Gurmukhi:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Oriya:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<!-- the script font for the chosen language (Noto) is added by i18n.js only when that language is picked -->
 <link rel="stylesheet" href="style.css?v=15">
 <link rel="stylesheet" href="landing.css?v=15">
 <link rel="stylesheet" href="polish.css?v=15">
 <link rel="stylesheet" href="v9.css?v=15">
+<link rel="stylesheet" href="shell.css?v=16">
+<link rel="manifest" href="manifest.webmanifest">
 <script src="i18n.js?v=15"></script>
 <script src="i18n-in.js?v=15"></script>
 <script src="i18n-v14.js?v=15"></script>
+<script src="i18n-v16.js?v=16"></script>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <link rel="modulepreload" href="vendor/three.module.min.js">
-<link rel="preload" href="data/land.png" as="image">
 </head>
 <body class="in-console">
 <canvas id="fxgl" class="fxgl" aria-hidden="true"></canvas>
@@ -34,35 +37,58 @@
 <div class="no3d" id="no3d" hidden>3D UNAVAILABLE · EVERYTHING ELSE WORKS</div>
 <div class="cur" id="cur" aria-hidden="true" data-xy="X 0000 · Y 0000"></div>
 <!-- ================= CONSOLE ================= -->
-<div class="console" id="console">
-  <aside class="rail" aria-label="Modules">
-    <a class="logo small" href="index.html" aria-label="Back to landing"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19 2 6 18h8l-3 12 15-18h-9z"/></svg></a>
-    <nav>
-      <a href="#/console/overview" data-mod="overview"><span>◎</span><em data-i18n="mod.overview">Overview</em></a>
-      <a href="#/console/radar" data-mod="radar"><span>📡</span><em data-i18n="mod.radar">Radar</em></a>
-      <a href="#/console/portfolio" data-mod="portfolio"><span>💼</span><em data-i18n="mod.portfolio">Portfolio</em></a>
-      <a href="#/console/flights" data-mod="flights"><span>✈</span><em data-i18n="mod.flights">Flights</em></a>
-      <a href="#/console/hotels" data-mod="hotels"><span>🏨</span><em data-i18n="mod.hotels">Hotels</em></a>
-      <a href="#/console/experiences" data-mod="experiences"><span>🎟</span><em data-i18n="mod.experiences">Experiences</em></a>
-      <a href="#/console/orders" data-mod="orders"><span>🧾</span><em data-i18n="mod.orders">Orders</em><i class="badge-n" id="railCount" hidden>0</i></a>
-      <a class="new" href="#/console/lab" data-mod="lab"><span>⚗</span><em data-i18n="mod.lab">Stress lab</em></a>
-      <a class="new" href="#/console/ledger" data-mod="ledger"><span>⛓</span><em data-i18n="mod.ledger">Ledger</em></a>
-      <a class="new" href="#/console/live" data-mod="live"><span>🛰</span><em data-i18n="mod.live">Live &amp; alerts</em></a>
-    </nav>
-  </aside>
-
-  <header class="topbar">
+<!-- v16: the BriefReady console layout. Bar on top; places on the left; module tabs + the work in the middle;
+     Volt (assistant + activity) on the right; shortcuts footer. app.js, polish.js and the modules are unchanged underneath. -->
+<div class="console shell2" id="console">
+  <header class="bar topbar">
+    <a class="back" href="index.html" aria-label="Back to the landing">←</a>
+    <a class="brand" href="index.html" aria-label="STOCKSHOCK home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19 2 6 18h8l-3 12 15-18h-9z"/></svg><span>STOCK<b>SHOCK</b></span></a>
     <div class="crumbs"><span class="muted" data-i18n="cc.crumb">Command centre</span> / <b id="crumb">Overview</b></div>
+    <button class="pal" id="palBtn" type="button" aria-label="Command menu"><kbd>⌘K</kbd><span data-i18n="sh.pal">search a city, a module or an action</span></button>
     <div class="top-r">
       <span class="tele"><i class="dot ok" id="teleDot"></i><span id="teleTxt">engine —</span></span>
       <span class="tele mono" id="clock">--:--:-- IST</span>
       <label class="lang"><span aria-hidden="true">文A</span><select class="lang-sel" data-lang-select data-i18n-aria="nav.lang"></select></label>
+      <button class="kbtn" id="sndBtn" type="button" aria-pressed="true" aria-label="Sound">♪</button>
+      <button class="kbtn only-m" id="sideBtn" type="button" aria-label="Places" aria-expanded="false">☰</button>
+      <button class="kbtn bell" id="bellBtn" type="button" aria-label="Notifications" aria-expanded="false">🔔<i id="bellN" hidden>0</i></button>
+      <button class="kbtn" id="guideBtn" type="button"><span aria-hidden="true">📖</span> <span data-i18n="hero.guide">User guide</span></button>
+      <button class="kbtn" id="tourBtn" type="button"><span aria-hidden="true">▶</span> <span data-i18n="sh.tour">Guided tour</span></button>
+      <button class="kbtn" id="keysBtn" type="button" aria-expanded="false"><span aria-hidden="true">⌨</span> <span data-i18n="sh.keys">Shortcuts</span></button>
       <span class="user-chip" id="userChip"><i id="userInit">G</i><span id="userName">GUEST</span><button type="button" id="signOut" data-i18n="cc.signout">Sign out</button></span>
       <a class="cart" href="#/console/orders" aria-label="Orders"><span>🧾</span><b id="cartTotal">₹0</b><i id="cartCount">0</i></a>
     </div>
+    <div class="bell-pop card" id="bellPop" hidden role="dialog" aria-label="Notifications"></div>
   </header>
 
-  <main class="stage" id="stage">
+  <aside class="side" id="side" aria-label="Places">
+    <div class="side-btns">
+      <button class="newb" id="newPlan" type="button">+ <span data-i18n="sh.new">New plan</span></button>
+      <button class="boardb" id="boardBtn" type="button">▦ <span data-i18n="sh.board">Board</span></button>
+    </div>
+    <input id="sideQ" type="search" autocomplete="off" data-i18n-ph="sh.filter" placeholder="Filter places…" aria-label="Filter places">
+    <p class="side-k"><span data-i18n="sh.places">Today's places</span> <em id="sideDate"></em></p>
+    <ul class="side-list" id="sideList" role="listbox" aria-label="Places, best opportunity first"></ul>
+    <div class="side-ins" id="sideIns"></div>
+    <p class="side-note" data-i18n="sh.note">Booking history is simulated (TBO's is not public); cities, airports, distances and today's FX are real.</p>
+  </aside>
+
+  <section class="work">
+    <div class="rail">
+      <nav class="tabs" role="tablist" aria-label="Modules">
+        <a href="#/console/overview" data-mod="overview" role="tab"><span>◎</span><em data-i18n="mod.overview">Overview</em><i class="kn" aria-hidden="true">1</i></a>
+        <a href="#/console/radar" data-mod="radar" role="tab"><span>📡</span><em data-i18n="mod.radar">Radar</em><i class="kn" aria-hidden="true">2</i></a>
+        <a href="#/console/portfolio" data-mod="portfolio" role="tab"><span>💼</span><em data-i18n="mod.portfolio">Portfolio</em><i class="kn" aria-hidden="true">3</i></a>
+        <a href="#/console/flights" data-mod="flights" role="tab"><span>✈</span><em data-i18n="mod.flights">Flights</em><i class="kn" aria-hidden="true">4</i></a>
+        <a href="#/console/hotels" data-mod="hotels" role="tab"><span>🏨</span><em data-i18n="mod.hotels">Hotels</em><i class="kn" aria-hidden="true">5</i></a>
+        <a href="#/console/experiences" data-mod="experiences" role="tab"><span>🎟</span><em data-i18n="mod.experiences">Experiences</em><i class="kn" aria-hidden="true">6</i></a>
+        <a href="#/console/orders" data-mod="orders" role="tab"><span>🧾</span><em data-i18n="mod.orders">Orders</em><i class="kn" aria-hidden="true">7</i><i class="badge-n" id="railCount" hidden>0</i></a>
+        <a href="#/console/lab" data-mod="lab" role="tab"><span>⚗</span><em data-i18n="mod.lab">Stress lab</em><i class="kn" aria-hidden="true">8</i></a>
+        <a href="#/console/ledger" data-mod="ledger" role="tab"><span>⛓</span><em data-i18n="mod.ledger">Ledger</em><i class="kn" aria-hidden="true">9</i></a>
+        <a href="#/console/live" data-mod="live" role="tab"><span>🛰</span><em data-i18n="mod.live">Live &amp; alerts</em><i class="kn" aria-hidden="true">0</i></a>
+      </nav>
+    </div>
+    <div class="stage" id="stage">
     <!-- OVERVIEW -->
     <section class="view" data-view="overview" aria-label="Overview">
       <div class="ov-head">
@@ -293,17 +319,26 @@
           <div class="table-wrap"><table class="tbl"><thead><tr><th>#</th><th>Event</th><th>Channel</th><th>To</th><th>Status</th><th>Tries</th></tr></thead><tbody id="lvOut"></tbody></table></div></div>
       </div>
     </section>
-  </main>
+    </div>
+  </section>
+
+  <aside class="thread" id="voltDock" aria-label="Volt · assistant and activity">
+    <div class="actlog"><p class="side-k" data-i18n="sh.activity">Activity</p><ol id="actLog"></ol></div>
+  </aside>
 </div>
+<footer class="keys" id="keysBar" hidden>1–9, 0 <span data-i18n="sh.k1">tabs</span> · / <span data-i18n="sh.k2">search</span> · Ctrl/⌘ K <span data-i18n="sh.k3">command menu</span> · J/K <span data-i18n="sh.k4">move</span> · Enter <span data-i18n="sh.k5">evidence</span> · ? <span data-i18n="sh.k6">all shortcuts</span> · Esc <span data-i18n="sh.k7">close</span></footer>
+<div class="guide-modal" id="guideModal" hidden role="dialog" aria-modal="true" aria-labelledby="guideH"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="console-sound.js?v=15"></script>
-<script src="app.js?v=15"></script>
-<script src="polish.js?v=15"></script>
-<script src="volt.js?v=15"></script>
+<script src="app.js?v=16"></script>
+<script src="polish.js?v=16"></script>
+<script src="volt.js?v=16"></script>
 <script src="console-v9.js?v=15"></script>
 <script src="ovmap.js?v=15"></script>
-<script src="tour.js?v=15"></script>
+<script src="tour.js?v=16"></script>
+<script src="shell.js?v=16"></script>
+<script src="sw-register.js?v=16" defer></script>
 <script type="module" src="console-fx.js?v=15"></script>
 </body>
 </html>

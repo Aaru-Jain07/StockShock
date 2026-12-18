@@ -7,16 +7,21 @@
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const STEPS = [
     { h: "tour.1h", p: "tour.1p", art: "⚡", target: null },
+    { h: "tour.sideH", p: "tour.side", art: "☰ 📍", target: "#side|#sideBtn" },
     { h: "tour.2h", p: "tour.2p", art: "🏨 ✈ 🎟", target: '.rail nav a[data-mod="hotels"]', mod: "hotels" },
     { h: "tour.3h", p: "tour.3p", art: "⚗ 📈", target: '.rail nav a[data-mod="lab"]' },
     { h: "tour.4h", p: "tour.4p", art: "⛓ 🛰", target: '.rail nav a[data-mod="ledger"]' },
-    { h: "tour.5h", p: "tour.5p", art: "🤖", target: ".volt-bot" },
+    { h: "tour.palH", p: "tour.pal", art: "⌘K", target: "#palBtn" },
+    { h: "tour.5h", p: "tour.5p", art: "🤖", target: "#voltDock|.volt-bot" },
+    { h: "tour.guideH", p: "tour.guide", art: "📖 ▶", target: "#guideBtn" },
   ];
+  // v16: a step may name several targets ("a|b"); the first one that is on screen gets the spotlight
+  const pick = (sel) => sel && sel.split("|").map((x) => document.querySelector(x)).find((e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth; });
   let i = 0, root = null, spot = null, lastFocus = null;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   function place() {
     const s = STEPS[i]; if (!spot) return;
-    const target = s.target && document.querySelector(s.target);
+    const target = pick(s.target);
     if (!target) { spot.style.opacity = "0"; return; }
     const r = target.getBoundingClientRect(), pad = 6;
     Object.assign(spot.style, { opacity: "1", left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px", borderRadius: target.classList.contains("volt-bot") ? "50%" : "4px" });
@@ -32,7 +37,9 @@
     skip.type = next.type = "button"; skip.addEventListener("click", finish); next.addEventListener("click", () => (i < STEPS.length - 1 ? go(i + 1) : finish()));
     btns.append(skip, next); foot.append(dots, btns); card.append(foot); root.append(card);
     // keep the card away from the spotlit target
-    card.style.marginLeft = s.target && s.target.includes(".rail") ? "18vw" : ""; card.style.marginBottom = s.target === ".volt-bot" ? "18vh" : "";
+    const tg = s.target || "";
+    card.style.marginLeft = /#side|\.rail/.test(tg) ? "22vw" : ""; card.style.marginRight = /#voltDock/.test(tg) ? "30vw" : "";
+    card.style.marginTop = /#palBtn|#guideBtn/.test(tg) ? "22vh" : ""; card.style.marginBottom = "";
     setTimeout(() => next.focus({ preventScroll: true }), 30); place();
     if (window.SS_SND) SS_SND.chime(0.6);
   }
