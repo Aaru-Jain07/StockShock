@@ -1,1 +1,3 @@
 backend/var/cache/
+.env
+backend/.env
