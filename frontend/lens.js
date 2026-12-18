@@ -40,6 +40,7 @@
     { file: "Cappadocia_Aerial_View_Landscape.jpg", lic: "see Commons page", kind: "activity" },
     { file: "Coral_Reef.jpg", lic: "Public domain · US FWS", dest: "maldives", kind: "activity" },
   ];
+  const AD_VER = "v20";   // bump with the ad: a tab that saw an older ad sees the new one once
   const SND = window.SS_ADSOUND || null;
   const BT = (SND && SND.BEAT) || 60 / 112, SHOT = BT * 4, TRANS = BT * 1.7;   // 4 beats a photo (~2.1 s): ~0.9 s glide, then a hold
   // the ad: 10 photos, one word each (problem → tension → turn), the cut sound matched to each glide
@@ -360,7 +361,7 @@
   }
   function finishAd(fast) {
     if (mode !== "ad") return;
-    try { sessionStorage.setItem("ss_ad_seen", "1"); } catch (e) {}
+    try { sessionStorage.setItem("ss_ad_seen", AD_VER); } catch (e) {}
     showWord(""); endCard.classList.add("out"); tour.classList.add("out"); setTimeout(() => { endCard.hidden = true; endCard.classList.remove("out", "go"); tour.classList.remove("out"); tourOff(); }, fast ? 0 : 700);
     document.body.classList.remove("reel-ad"); document.body.classList.add("reel-done");
     skipB.hidden = true; sndB.hidden = true; stats.classList.remove("in"); drawBolt(null, 0);
@@ -385,7 +386,8 @@
   addEventListener("ss:lang", () => { if (mode === "ad" && curWord >= 0 && !endOn) { wordShown = ""; showWord([].concat(AD[curWord].w).map((k) => t(k)).join(" ")); } if (mode === "ad" && !tour.hidden) { tsim.textContent = t("tour.sim"); railBuild(); const k = curScene; if (k >= 0) showScene(k); } });
 
   /* ------------------------------------------------------------ go ------------------------------------------------------------ */
-  let seen = false; try { seen = sessionStorage.getItem("ss_ad_seen") === "1" && !/[?&]ad=1/.test(location.search); } catch (e) {}
+  // "seen" is remembered per ad version, so a new deploy plays its new ad once even in a tab that saw the old one
+  let seen = false; try { seen = sessionStorage.getItem("ss_ad_seen") === AD_VER && !/[?&]ad=1/.test(location.search); } catch (e) {}
   const startAd = !REDUCED && !seen && scrollY < 10;
   if (startAd) { document.body.classList.add("reel-ad"); skipB.hidden = false; sndB.hidden = !SND || !SND.allowed(); build(AD.map((s) => s.p)); }
   else { document.body.classList.add("reel-done"); toLoop(); }
