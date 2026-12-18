@@ -82,7 +82,7 @@
     k.append(metric("Expected profit", inr(a.exp_profit), a.exp_profit >= b.exp_profit ? "good" : "bad", `today ${inr(b.exp_profit)}`, "var(--volt)"),
       metric("Bad week (P5)", inr(a.p5), a.p5 < 0 ? "bad" : "", `today ${inr(b.p5)}`, "var(--cyan)"),
       metric("Chance of a loss", a.prob_loss + "%", a.prob_loss > b.prob_loss ? "bad" : "good", `today ${b.prob_loss}%`, "var(--pink)"),
-      metric("CVaR95 loss", inr(a.cvar95), "", `today ${inr(b.cvar95)}`, "var(--violet)"),
+      metric("Worst 5% (avg)", inr(-a.cvar95), -a.cvar95 < 0 ? "bad" : "good", `today ${inr(-b.cvar95)}`, "var(--violet)"),
       metric("Demand served", a.served_pct + "%", "", `today ${b.served_pct}%`, "var(--good)"),
       metric("Pre-buy spend", inr(a.spend), "", `today ${inr(b.spend)}`, "var(--orange)"));
     $("#labNote").textContent = `Assumptions: ${w.assumptions.join(" · ")}. Metric definitions v${w.metrics_version}.`;

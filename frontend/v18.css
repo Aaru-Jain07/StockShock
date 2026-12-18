@@ -250,3 +250,7 @@ body.in-console .chud { display: none; }
 body.show-keys .hud-foot { background: none; left: auto; padding-left: 0; z-index: 26; }
 body.show-keys .hud-foot .hf-keys { display: none; }
 body.in-console .no3d { left: 14px; bottom: 3px; z-index: 26; padding: 2px 8px; font-size: 9px; border-color: rgba(255, 255, 255, .12); }
+
+/* v18.3 · the ledger's five numbers sit on one row instead of wrapping one card onto a second line */
+.v9 #ldKpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 1180px) { .v9 #ldKpis { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
