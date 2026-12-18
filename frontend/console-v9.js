@@ -120,7 +120,7 @@
       const cash = (s.balances.find((b) => b.account === "@tbo-cash") || { applied: 0, inflight: 0 });
       const k = $("#ldKpis"); k.textContent = "";
       k.append(metric("Confirmed", String(c.applied || 0), "good", "committed purchases", "var(--good)"), metric("On hold", String(c.inflight || 0), "", "inflight (cart)", "var(--volt)"),
-        metric("Voided", String(c.void || 0), "", "cancelled before confirm", "var(--pink)"), metric("Cash committed", inr(-cash.applied), "", `${inr(-cash.inflight)} on hold`, "var(--cyan)"),
+        metric("Cancelled", String((c.void || 0) + (c.refunded || 0)), "", `${c.void || 0} voided · ${c.refunded || 0} refunded`, "var(--pink)"), metric("Cash committed", inr(-cash.applied), "", `${inr(-cash.inflight)} on hold`, "var(--cyan)"),
         metric("Chain", s.chain.ok ? "VERIFIED" : "BROKEN", s.chain.ok ? "good" : "bad", `${s.chain.entries} entries · Σ = ${s.chain.sum_paise} paise`, "var(--violet)"));
       const bal = $("#ldBal"); bal.textContent = "";
       s.balances.forEach((b) => { const tr = el("tr"); tr.append(el("td", null, b.account), el("td", "r", inr(b.applied)), el("td", "r", inr(b.inflight))); bal.appendChild(tr); });
@@ -188,7 +188,8 @@
   /* ============================================================ LIVE & ALERTS */
   const live = { sel: { dest: "goa", name: "Goa", cc: "IN", lat: 15.3, lon: 74.12 }, sig: "" };
   citySearch($("#lvSearch"), $("#lvSug"), (r) => { live.sel = selOf(r); loadLive(); });
-  async function loadLive() {
+  async function loadLive(again) {
+    again = again === true;
     $("#lvCity").textContent = live.sel.name; $("#lvSrc").textContent = "…";
     const wx = $("#lvWx"); wx.textContent = ""; $("#lvFx").textContent = "";
     try {
@@ -203,7 +204,9 @@
       $("#lvFx").append(f.status === "unavailable" ? metric("FX · INR → " + f.currency, "UNAVAILABLE", "bad", "offline or blocked; plans are in ₹ so nothing breaks", "var(--pink)")
         : metric(`1 ${f.currency}`, "₹" + f.inr_per_unit, "", `${f.source}${f.stale ? " · stale" : ""}`, "var(--cyan)"),
         f.status === "unavailable" ? metric("Source", "open.er-api.com", "", "no key needed", "var(--violet)") : metric("₹1", `${(f.per_inr || 0).toFixed(4)} ${f.currency}`, "", f.updated || "", "var(--violet)"));
-    } catch (e) { $("#lvSrc").textContent = "ENGINE OFFLINE"; }
+      // a cold server or a blip on a feed: ask once more a few seconds later before settling on 'unavailable'
+      if (!again && (w.status === "unavailable" || f.status === "unavailable")) { const sel = live.sel; setTimeout(() => { if (live.sel === sel) loadLive(true); }, 3500); }
+    } catch (e) { $("#lvSrc").textContent = "ENGINE OFFLINE"; if (!again) { const sel = live.sel; setTimeout(() => { if (live.sel === sel) loadLive(true); }, 3500); } }
     loadOutbox();
   }
   async function loadOutbox() {

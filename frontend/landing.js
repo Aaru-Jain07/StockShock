@@ -547,7 +547,12 @@ if (FILM) LOAD.gl.then(async (THREE) => {
   catch (e) { console.warn("3D disabled:", e); noGL(); }
 }, noGL);
 else document.body.classList.add("no-gl", "lite");   // a static gradient behind the acts; nothing renders per frame
-function noGL() { document.body.classList.add("no-gl"); $("#no3d").hidden = false; setTimeout(() => $("#no3d").classList.add("fade"), 4000); }
+function noGL() {
+  document.body.classList.add("no-gl");
+  // no WebGL: the 2D film draws the same Earth (land dots, city lights, routes out of India) so the acts are never empty
+  const show = (two) => { const n = $("#no3d"); n.textContent = two ? "NO WEBGL · 2D GLOBE · EVERYTHING ELSE WORKS" : "3D UNAVAILABLE · EVERYTHING ELSE WORKS"; n.hidden = false; setTimeout(() => n.classList.add("fade"), 4000); };
+  if (window.Film2D) window.Film2D($("#gl")).then(show, () => show(false)); else show(false);
+}
 
 async function film3d(THREE) {
   const canvas = $("#gl");

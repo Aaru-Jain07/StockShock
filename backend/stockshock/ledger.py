@@ -135,6 +135,10 @@ def summary(limit: int = 60) -> dict:
         txns = [_row(r) for r in c.execute("SELECT * FROM txns ORDER BY created DESC LIMIT ?", (int(limit),)).fetchall()]
         bal = c.execute("SELECT account, bucket, SUM(amount) s FROM entries GROUP BY account, bucket").fetchall()
         counts = dict(c.execute("SELECT status, COUNT(*) FROM txns WHERE kind='purchase' GROUP BY status").fetchall())
+        refunded = c.execute("SELECT COUNT(DISTINCT ref) FROM txns WHERE kind='refund'").fetchone()[0]
+    # a refunded purchase stays 'applied' in the chain (history is append-only), but it is no longer a live confirmation
+    counts["refunded"] = refunded
+    counts["applied"] = max(0, counts.get("applied", 0) - refunded)
     acc: dict = {}
     for r in bal:
         acc.setdefault(r["account"], {"applied": 0, "inflight": 0})[r["bucket"]] = r["s"] / 100

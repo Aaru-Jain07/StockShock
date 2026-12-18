@@ -1,5 +1,5 @@
 """Inbound live data from the real world: 7-day weather (Open-Meteo, no key) and INR exchange rates
-(open.er-api.com, no key). Cached, short timeouts, and an honest 'unavailable' state when offline;
+(open.er-api.com, with a keyless currency-api fallback). Cached, short timeouts, and an honest 'unavailable' state when offline;
 it never blocks the planner."""
 from __future__ import annotations
 
@@ -72,10 +72,25 @@ def fx(cc: str | None) -> dict:
         cur = "USD"
 
     def fetch():
-        d = _get("https://open.er-api.com/v6/latest/INR")
-        if d.get("result") != "success":
-            raise RuntimeError("fx")
-        return {"status": "live", "source": "open.er-api.com", "updated": d.get("time_last_update_utc"), "rates": d["rates"]}
+        # two free, keyless sources: a cold start or a blip on one no longer shows FX as unavailable
+        try:
+            d = _get("https://open.er-api.com/v6/latest/INR", timeout=6.0)
+            if d.get("result") != "success":
+                raise RuntimeError("fx")
+            return {"status": "live", "source": "open.er-api.com", "updated": d.get("time_last_update_utc"), "rates": d["rates"]}
+        except Exception:
+            last = None
+            for url in ("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/inr.json",
+                        "https://latest.currency-api.pages.dev/v1/currencies/inr.json"):
+                try:
+                    d = _get(url, timeout=6.0)
+                    rates = {k.upper(): v for k, v in (d.get("inr") or {}).items() if isinstance(v, (int, float))}
+                    if not rates:
+                        raise RuntimeError("fx")
+                    return {"status": "live", "source": "fawazahmed0/currency-api", "updated": d.get("date"), "rates": rates}
+                except Exception as e:
+                    last = e
+            raise last or RuntimeError("fx")
     r = _cached("fx:INR", fetch)
     if r.get("status") == "unavailable":
         return {**r, "currency": cur}

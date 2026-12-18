@@ -230,3 +230,16 @@ body.show-keys .console.shell2 { height: auto; padding-bottom: 30px; }
 
 /* v22: the planner forms scroll with the page instead of staying pinned over the chart and the buy plan */
 .shell2 .mission { position: relative; top: auto; z-index: 1; }
+
+/* v18.1 · the planner's lower cards never spill under the Volt column: grid tracks may shrink below their content,
+   the buy plan gets the full width while the console has three columns, and the budget donut sits beside its legend */
+.shell2 .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.shell2 .two.wide { grid-template-columns: minmax(0, 1fr); }
+.shell2 .two > .card { min-width: 0; }
+.shell2 #weekTabs { max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
+.shell2 .two.wide .seg-card { grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); grid-template-areas: "h h" "d l"; justify-items: stretch; align-items: center; column-gap: 24px; }
+.shell2 .two.wide .seg-card > .card-head { grid-area: h; }
+.shell2 .two.wide .seg-card > #donut { grid-area: d; width: 100%; max-width: 220px; }
+.shell2 .two.wide .seg-card > .seg-list { grid-area: l; width: 100%; }
+@media (min-width: 1800px) { .shell2 .two.wide { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); } .shell2 .two.wide .seg-card { grid-template-columns: 1fr; grid-template-areas: "h" "d" "l"; justify-items: center; } }
+@media (max-width: 760px) { .shell2 .two, .shell2 .two.wide { grid-template-columns: minmax(0, 1fr); } .shell2 .two.wide .seg-card { grid-template-columns: 1fr; grid-template-areas: "h" "d" "l"; justify-items: center; } }

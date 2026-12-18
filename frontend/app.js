@@ -666,6 +666,7 @@
     const recent = Orders.list.filter((o) => o.status !== "cancelled").slice(0, 5);
     $("#ovOrders").innerHTML = recent.length ? `<table class="orders"><tbody>${recent.map((o) => `<tr><td>${ICON[o.kind]} <b>${esc(o.item)}</b><br><small class="muted">${esc(o.where)}</small></td><td>${fmtDate(o.week)}</td><td class="r">${o.qty} ${o.unit}</td><td class="r">${inr(o.total)}</td><td><span class="st-chip ${o.status}">${o.status}</span></td></tr>`).join("")}</tbody></table>`
       : `<div class="empty">No orders yet. Open Flights, Hotels or Experiences and press <b>Book</b> on any line.</div>`;
+    if (recent.some((o) => o.demo)) $("#ovOrders").insertAdjacentHTML("beforeend", `<p class="muted" style="font-size:12px;margin:8px 2px 0">Demo account: these sample orders were booked from the engine's real plans so every screen has data. Booking history is simulated.</p>`);
     loadAlerts();
     // the old mini globe was replaced by the live opportunity map (ovmap.js)
     if ($("#miniGlobe")) { if (!globeMini) globeMini = new Globe($("#miniGlobe"), { dot: 1.3, arcs: true }); else globeMini.loop(); }
@@ -883,6 +884,37 @@
   }
   function clock() { const t = () => ($("#clock").textContent = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata" }) + " IST"); t(); setInterval(t, 1000); }
 
+  /* ---------- the 1-click judge demo starts with a small order book, so no screen opens on zeros.
+     Every line comes from a real engine plan (Goa hotels, DEL → Dubai seats, Goa experiences); they are marked as demo samples. */
+  async function seedDemo() {
+    let u = null; try { u = JSON.parse(localStorage.getItem("ss_user") || "null"); } catch (e) {}
+    if (!u || !/demo/.test(String(u.provider || ""))) return;
+    const flag = "ss_demo_seeded:" + (u.email || "demo");
+    try { if (localStorage.getItem(flag) || Orders.list.length) return; } catch (e) { return; }
+    const picks = [["hotels", { dest: "goa" }, 2], ["flights", { dest: "dubai", origin: "DEL" }, 2], ["experiences", { dest: "goa" }, 1]];
+    const out = [];
+    for (const [mod, sel, nProd] of picks) {
+      try {
+        const plan = await api("/plan" + qs({ weeks: 8, budget: 100, risk: "balanced", kinds: MODS[mod].kinds.join(","), ...sel }), { quiet: true });
+        const d = plan.destination;
+        plan.products.filter((p) => p.weeks.some((w) => w.q > 0)).slice(0, nProd).forEach((p) => {
+          p.weeks.filter((w) => w.q > 0).slice(0, 2).forEach((w) => out.push({ mod, item: p.name, kind: p.kind, segment: p.segment,
+            where: mod === "flights" ? `${d.hub} → ${d.airport} · ${d.name}` : `${d.name}, ${d.country}`, cc: d.cc, week: w.week, qty: w.q, rec_qty: w.q,
+            unit: UNIT[p.kind], unit_cost: w.unit_cost, sell_price: w.sell_price, total: w.q * w.unit_cost, demo: true }));
+        });
+      } catch (e) { /* engine offline: the account stays empty, and says so */ }
+    }
+    if (!out.length) return;
+    out.forEach((o) => Orders.add(o));
+    // confirm the earliest week of each line, leave the rest pending: both states show up in Orders, Overview and the ledger
+    const firstWeek = {}; Orders.list.forEach((o) => { const k = o.mod + o.item; if (!firstWeek[k] || o.week < firstWeek[k]) firstWeek[k] = o.week; });
+    Orders.list.forEach((o) => { if (o.demo && o.week === firstWeek[o.mod + o.item]) o.status = "confirmed"; });
+    Orders.save();
+    try { localStorage.setItem(flag, "1"); } catch (e) {}
+    toast("Demo account: sample orders booked from the engine's own plans");
+    if (state.mod === "overview") renderOverview(); else if (state.mod === "orders") renderOrders();
+  }
+
   // ---------- boot: landing paints first, data and engine warm up behind it ----------
   async function boot() {
     Orders.load(); updateCart(); clock(); bindControls(); bindOrders(); bindRadar(); bindPortfolio();
@@ -893,6 +925,7 @@
     addEventListener("hashchange", route);
     route();
     if (state.catalog) api("/plan" + qs(params(state.m.flights, "flights")), { quiet: true }).catch(() => {});   // warm the default route
+    if (state.catalog) seedDemo();
   }
   boot();
 })();
