@@ -256,12 +256,14 @@ PHOTO_CREDITS.md     licences and sources of the ad's photos
 |---|---|
 | ![Ad intro](docs/screens/01-ad-intro.jpg) | ![Ad end card: the guided tour](docs/screens/02-ad-endcard-tour.jpg) |
 | ![Landing](docs/screens/03-landing-hero.jpg) | ![Live demo on the landing](docs/screens/04-live-demo.jpg) |
-| ![Sign-in](docs/screens/05-signin.jpg) | ![First-run tour](docs/screens/06-first-run-tour.jpg) |
-| ![Command centre](docs/screens/07-command-centre.jpg) | ![Radar](docs/screens/08-radar.jpg) |
-| ![Board](docs/screens/09-board.jpg) | ![New plan](docs/screens/10-new-plan.jpg) |
-| ![Flights plan](docs/screens/11-flights-plan.jpg) | ![Flights forecast](docs/screens/12-flights-forecast.jpg) |
-| ![Portfolio](docs/screens/13-portfolio.jpg) | ![Stress lab](docs/screens/14-stress-lab.jpg) |
-| ![Ledger](docs/screens/15-ledger.jpg) | ![Live weather and alerts](docs/screens/16-live-alerts.jpg) |
+| ![Landing globe (2D when WebGL is off)](docs/screens/05-landing-globe.jpg) | ![Sign-in](docs/screens/06-signin.jpg) |
+| ![First-run tour](docs/screens/07-first-run-tour.jpg) | ![Command centre](docs/screens/08-command-centre.jpg) |
+| ![Radar](docs/screens/09-radar.jpg) | ![Board](docs/screens/10-board.jpg) |
+| ![New plan](docs/screens/11-new-plan.jpg) | ![Flights plan](docs/screens/12-flights-plan.jpg) |
+| ![Flights: where the budget goes](docs/screens/13-flights-budget.jpg) | ![Flights forecast](docs/screens/14-flights-forecast.jpg) |
+| ![Portfolio](docs/screens/15-portfolio.jpg) | ![Orders](docs/screens/16-orders.jpg) |
+| ![Stress lab](docs/screens/17-stress-lab.jpg) | ![Ledger](docs/screens/18-ledger.jpg) |
+| ![Live weather, FX and alerts](docs/screens/19-live-alerts.jpg) |   |
 
 The ad's end card, drawn as a vector:
 
