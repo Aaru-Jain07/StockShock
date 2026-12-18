@@ -358,3 +358,5 @@ body:not(.on-landing) { background:
 .tele, .status { letter-spacing: .06em; }
 .logo { font-family: var(--display); font-weight: 700; }
 .orders td { font-variant-numeric: tabular-nums; }
+/* an open city list sits above the cards below it */
+:where(.card, .panel, .xcard):has(.suggest.open, .ovadd-sug:not(:empty):not([hidden])) { position: relative; z-index: 60; }

@@ -179,7 +179,7 @@ body.on-signin { min-height: 100vh; background: #07060f; overflow-x: hidden; fon
 .user-chip button:hover { color: var(--pink); }
 .rail nav a.new::after { content: ""; position: absolute; top: 8px; right: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
 .v9 .lab-ctrl { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; gap: 14px; align-items: end; }
-.v9 .sl { display: grid; gap: 6px; } .v9 .sl label { font: 500 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
+.v9 .sl { display: grid; gap: 6px; overflow: visible; white-space: normal; animation: none; min-width: 0; } .v9 .sl label { font: 500 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
 .v9 .sl label b { color: var(--volt); font-variant-numeric: tabular-nums; }
 .v9 input[type="range"] { width: 100%; accent-color: var(--volt); }
 .v9 .lab-city { display: flex; gap: 8px; align-items: center; } .v9 .lab-city input, .v9 .lv-form input { flex: 1; padding: 10px; background: #0b0918; border: 1px solid var(--line-2); color: var(--fg); font: 400 13px var(--body); border-radius: 2px; }

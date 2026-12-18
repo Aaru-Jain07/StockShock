@@ -290,7 +290,7 @@
       return [...feat, ...top];
     };
     const draw = () => {
-      box.innerHTML = items.map((r, i) => `<button class="sug${i === act ? " is-hi" : ""}" type="button" role="option" data-i="${i}"><span class="fl">${flag(r.cc)}</span><span><b>${esc(r.name)}${r.featured ? '<span class="sug-feat">featured</span>' : ""}</b><small>${esc([r.region, r.country].filter(Boolean).join(" · ") || (r.population ? fmtPop(r.population) + " people" : ""))}</small></span><span class="apt">✈ ${esc(r.airport || "")}${r.airport_km != null ? `<em>${r.airport_km} km</em>` : ""}</span></button>`).join("") || (input.value.trim().length >= 2 ? '<div class="sug"><span></span><span class="muted">No match yet…</span></div>' : "");
+      box.innerHTML = items.map((r, i) => `<button class="sug${i === act ? " is-hi" : ""}" type="button" role="option" data-i="${i}"><span class="fl">${flag(r.cc)}</span><span><b>${esc(r.name)}${r.featured ? '<span class="sug-feat">featured</span>' : ""}</b><small>${esc([r.region, r.country].filter((x, i, a) => x && a.indexOf(x) === i).join(" · ") || (r.population ? fmtPop(r.population) + " people" : ""))}</small></span><span class="apt">✈ ${esc(r.airport || "")}${r.airport_km != null ? `<em>${r.airport_km} km</em>` : ""}</span></button>`).join("") || (input.value.trim().length >= 2 ? '<div class="sug"><span></span><span class="muted">No match yet…</span></div>' : "");
       box.classList.toggle("open", !!box.innerHTML && document.activeElement === input);
       fitSug(box, input);
       const hiEl = box.querySelector(".is-hi"); if (hiEl) { const t = hiEl.offsetTop, b = t + hiEl.offsetHeight; if (t < box.scrollTop) box.scrollTop = t; else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight; } else box.scrollTop = 0;
