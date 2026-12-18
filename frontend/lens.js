@@ -40,7 +40,7 @@
     { file: "Cappadocia_Aerial_View_Landscape.jpg", lic: "see Commons page", kind: "activity" },
     { file: "Coral_Reef.jpg", lic: "Public domain · US FWS", dest: "maldives", kind: "activity" },
   ];
-  const AD_VER = "v21";   // bump with the ad: a tab that saw an older ad sees the new one once
+  const AD_VER = "v22";   // bump with the ad: a tab that saw an older ad sees the new one once
   const SND = window.SS_ADSOUND || null;
   const BT = (SND && SND.BEAT) || 60 / 112, SHOT = BT * 4, TRANS = BT * 1.7;   // 4 beats a photo (~2.1 s): ~0.9 s glide, then a hold
   // the ad: 10 photos, one word each (problem → tension → turn), the cut sound matched to each glide
@@ -254,8 +254,9 @@
   (hud || root).appendChild(tour);
   const fmtIN = (v) => Math.round(v).toLocaleString("en-IN");
   function count(node, to, ms, fmt, delay = 0) {   // a number that counts up on the beat
-    const t1 = performance.now() + delay;
-    (function up(n) { if (mode !== "ad") return; const k = Math.max(0, Math.min(1, (n - t1) / ms)), e2 = 1 - Math.pow(1 - k, 3); node.textContent = fmt(to * e2); if (k < 1) requestAnimationFrame(up); })(performance.now());
+    const t1 = performance.now() + delay;   // v22: a timer, not animation frames, so the number lands even where frames are throttled
+    const up = () => { if (mode !== "ad") { clearInterval(iv); return; } const k = Math.max(0, Math.min(1, (performance.now() - t1) / ms)), e2 = 1 - Math.pow(1 - k, 3); node.textContent = fmt(to * e2); if (k >= 1) clearInterval(iv); };
+    const iv = setInterval(up, 33); up();
   }
   let sealHash = "a71c…e08";   // replaced by a real SHA-256 where the browser has crypto.subtle
   try { crypto.subtle.digest("SHA-256", new TextEncoder().encode("stockshock|goa|plan|example")).then((b) => { const h = [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); sealHash = h.slice(0, 4) + "…" + h.slice(-3); }).catch(() => {}); } catch (e) {}
