@@ -504,7 +504,7 @@ const demo = {
   },
   bind() {
     const inp = $("#dmCity"), box = $("#dmSug"); let tm, items = [], hi = -1;
-    const show = () => { box.innerHTML = items.map((r, i) => `<button type="button" role="option" data-i="${i}" class="${i === hi ? "is-hi" : ""}"><span>${esc(r.name)}<small>${esc([r.region, r.country].filter(Boolean).join(", "))}</small></span><em>${esc(r.airport || "")}</em></button>`).join(""); box.classList.toggle("open", items.length > 0); const h = box.querySelector(".is-hi"); if (h) { const t = h.offsetTop, b = t + h.offsetHeight; if (t < box.scrollTop) box.scrollTop = t; else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight; } };
+    const show = () => { box.innerHTML = items.map((r, i) => `<button type="button" role="option" data-i="${i}" class="${i === hi ? "is-hi" : ""}"><span>${esc(r.name)}<small>${esc([r.region, r.country].filter((x, i, a) => x && a.indexOf(x) === i).join(", "))}</small></span><em>${esc(r.airport || "")}</em></button>`).join(""); box.classList.toggle("open", items.length > 0); const h = box.querySelector(".is-hi"); if (h) { const t = h.offsetTop, b = t + h.offsetHeight; if (t < box.scrollTop) box.scrollTop = t; else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight; } };
     const pick = (r) => { items = []; show(); inp.blur(); rememberPlace(r); this.pick(r); };
     inp.addEventListener("input", () => {
       clearTimeout(tm); const q = inp.value.trim();

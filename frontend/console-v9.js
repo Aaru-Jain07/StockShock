@@ -44,7 +44,7 @@
       items.forEach((r, i) => {
         const b = el("button", "sug" + (i === hi ? " is-hi" : "")); b.type = "button"; b.setAttribute("role", "option");
         const mid = el("span"), nm = el("b", null, r.name); if (r.featured) nm.append(el("span", "sug-feat", "featured"));
-        mid.append(nm, el("small", null, [r.region, r.country].filter(Boolean).join(" · ")));
+        mid.append(nm, el("small", null, [r.region, r.country].filter((x, i, a) => x && a.indexOf(x) === i).join(" · ")));
         b.append(el("span", "fl", flagOf(r.cc)), mid, el("span", "apt", r.airport ? "✈ " + r.airport : ""));
         b.addEventListener("pointerdown", (e) => { e.preventDefault(); input.value = r.name; items = []; show(); onPick(r); });
         box.appendChild(b);

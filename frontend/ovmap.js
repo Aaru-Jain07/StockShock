@@ -173,7 +173,7 @@
   /* add any place: search → remember it server-side → it joins the atlas (and the catalog every module uses) */
   (function addBox() {
     const inp = $("#ovAdd"), box = $("#ovAddSug"); if (!inp) return; let tm, items = [], act = 0;
-    const draw = () => { box.textContent = ""; box.hidden = !items.length; items.forEach((r, i) => { const b = el("button", "ovs" + (i === act ? " is-hi" : "")); b.type = "button"; b.append(el("b", null, r.name), el("span", null, ` ${r.region || ""} · ${r.country || ""} · ${r.airport || ""}`)); b.addEventListener("mousedown", (e) => { e.preventDefault(); pick(r); }); box.appendChild(b); }); box.scrollTop = 0; };
+    const draw = () => { box.textContent = ""; box.hidden = !items.length; items.forEach((r, i) => { const b = el("button", "ovs" + (i === act ? " is-hi" : "")); b.type = "button"; b.append(el("b", null, r.name), el("span", null, " " + [r.region, r.country, r.airport].filter((x, i, a) => x && a.indexOf(x) === i).join(" · "))); b.addEventListener("mousedown", (e) => { e.preventDefault(); pick(r); }); box.appendChild(b); }); box.scrollTop = 0; };
     async function pick(r) {
       inp.value = ""; items = []; draw(); SND().chime(0.7);
       if (!/^w\d+$/.test(r.id)) { flashId = r.id; cont = "ALL"; renderConts(); applyFilter(); return; }
