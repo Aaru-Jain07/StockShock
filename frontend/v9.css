@@ -512,3 +512,9 @@ body.reel-off .reel-grain, body.reel-off .reel-hud * { animation-play-state: pau
 .si-lrow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .si-lrow .si-forgot { margin: 0; margin-inline-start: auto; padding: 0; justify-self: auto; text-align: end; font-size: 10px; letter-spacing: .06em; text-transform: none; }
 .si-soc[data-cfg="1"]::after { content: "LIVE"; position: absolute; top: -6px; right: -4px; padding: 1px 4px; background: rgba(62, 232, 164, .18); color: #3ee8a4; font: 600 7px var(--pm); letter-spacing: .12em; }
+/* stress lab: give the city box room so its type buttons never sit on the sliders */
+.v9 .lab-ctrl { grid-template-columns: minmax(280px, 1.4fr) minmax(130px, 1fr) minmax(130px, 1fr) auto; }
+.v9 .lab-city input { min-width: 0; }
+.v9 .lab-city .seg { flex: none; }
+@media (max-width: 1100px) { .v9 .lab-ctrl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 900px) { .v9 .lab-ctrl { grid-template-columns: 1fr; } }
