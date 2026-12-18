@@ -2,7 +2,7 @@
    - Pages: network first, cache when offline. Scripts, styles, data: stale-while-revalidate — served from cache at once, refreshed in the background.
    - GET /api/*: network first with a 2.5 s timeout, falling back to the last good answer, so the console still opens offline.
    - POST and anything cross-origin (fonts, Wikimedia photos) pass straight through. Auth routes are never cached. */
-const V = "ss-v26";
+const V = "ss-v27";
 const SHELL = ["./", "index.html", "signin.html", "console.html", "guide.html", "status.html", "style.css?v=15", "landing.css?v=15", "v9.css?v=15", "polish.css?v=15",
   "lite.css?v=17", "shell.css?v=16", "i18n.js?v=15", "i18n-in.js?v=15", "i18n-v14.js?v=15", "i18n-v16.js?v=16", "i18n-v18.js?v=19", "v18.css?v=24", "pages.css?v=16", "app.js?v=20", "polish.js?v=17", "volt.js?v=16", "shell.js?v=18",
   "console-v9.js?v=16", "ovmap.js?v=17", "tour.js?v=18", "console-sound.js?v=15", "lens.js?v=22", "ad-sound.js?v=19", "meter.js?v=15", "landing.js?v=20",
