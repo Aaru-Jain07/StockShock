@@ -184,6 +184,11 @@
       this.bell(880, hit + 2.1, 2.6, 0.035); this.bell(1318.5, hit + 2.35, 2.4, 0.03);
       clearInterval(this.sched);
     },
+    tour(k, last) {   // the end card's walkthrough: a soft bell and a tick on each screen, a bright chord on the sealed booking
+      if (!this.on) return; const t = this.ctx.currentTime + 0.01;
+      if (last) { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.bell(f, t + i * 0.07, 3, 0.032)); this.kick(t, 0.5); return; }
+      this.bell([523.25, 587.33, 659.25, 783.99, 880, 987.77][k % 6], t, 1.5, 0.028); this.hat(t, 0.6); this.hat(t + BEAT / 2, 0.35);
+    },
     stop(fade = 1.6) {
       if (!this.ctx || !this.on) return; const t = this.ctx.currentTime;
       this.on = false; clearInterval(this.sched);
