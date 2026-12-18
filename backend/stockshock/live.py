@@ -1,8 +1,9 @@
-"""Inbound live data from the real world: 7-day weather (Open-Meteo, no key) and INR exchange rates
+"""Inbound live data from the real world: 7-day weather (Open-Meteo, with MET Norway and wttr.in fallbacks, no keys) and INR exchange rates
 (open.er-api.com, with a keyless currency-api fallback). Cached, short timeouts, and an honest 'unavailable' state when offline;
 it never blocks the planner."""
 from __future__ import annotations
 
+import calendar
 import json
 import threading
 import time
@@ -25,7 +26,7 @@ WMO = {0: "clear", 1: "mostly clear", 2: "partly cloudy", 3: "overcast", 45: "fo
 
 
 def _get(url: str, timeout: float = 4.0) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": "STOCKSHOCK/9 (hackathon demo)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "STOCKSHOCK/9 github.com/Aaru-Jain07/StockShock"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -49,20 +50,91 @@ def _cached(key: str, fn):
         return {"status": "unavailable", "reason": type(e).__name__}
 
 
+def _note(days: list) -> tuple:
+    wet = sum(1 for x in days if (x["rain_pct"] or 0) >= 60 or x["code"] >= 63)
+    hot = sum(1 for x in days if (x["tmax"] or 0) >= 38)
+    note = (f"Wet on {wet} of {len(days)} days: outdoor experiences may soften, keep them on LIVE ONLY." if wet >= 3 else
+            f"Very hot on {hot} days: daytime activities may soften." if hot >= 3 else
+            "Fair week: no weather reason to change the plan.")
+    return note, wet
+
+
+def _sym(text: str) -> tuple:
+    """A weather word from MET Norway's symbol or wttr.in's description -> (WMO-like code, label)."""
+    t = (text or "").lower().replace(" ", "")
+    for key, code in (("thunder", 95), ("heavyrain", 65), ("heavysnow", 75), ("snow", 73), ("sleet", 73), ("shower", 80),
+                      ("drizzle", 53), ("rain", 63), ("fog", 45), ("mist", 45), ("partly", 2), ("fair", 1), ("clear", 0),
+                      ("sunny", 0), ("cloudy", 3), ("overcast", 3)):
+        if key in t:
+            return code, WMO.get(code, "mixed")
+    return 3, "mixed"
+
+
+def _w_openmeteo(lat, lon):
+    d = _get("https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&daily=weather_code,temperature_2m_max,"
+             "temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7" % (lat, lon))
+    dl = d["daily"]
+    days = [{"date": dl["time"][i], "code": dl["weather_code"][i], "label": WMO.get(dl["weather_code"][i], "mixed"),
+             "tmax": dl["temperature_2m_max"][i], "tmin": dl["temperature_2m_min"][i],
+             "rain_pct": dl["precipitation_probability_max"][i]} for i in range(len(dl["time"]))]
+    return days, "open-meteo.com"
+
+
+def _w_metno(lat, lon):
+    d = _get("https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=%.3f&lon=%.3f" % (lat, lon), timeout=6.0)
+    off = round(lon / 15.0)            # local day from longitude: close enough to group hours into days
+    by: dict = {}
+    for ts in d["properties"]["timeseries"]:
+        tm = time.gmtime(calendar.timegm(time.strptime(ts["time"][:19], "%Y-%m-%dT%H:%M:%S")) + off * 3600)
+        day = time.strftime("%Y-%m-%d", tm)
+        x = by.setdefault(day, {"t": [], "p": [], "sym": {}})
+        x["t"].append(ts["data"]["instant"]["details"]["air_temperature"])
+        nxt = ts["data"].get("next_6_hours") or ts["data"].get("next_1_hours") or {}
+        pp = (nxt.get("details") or {}).get("probability_of_precipitation")
+        if pp is not None:
+            x["p"].append(pp)
+        sc = (nxt.get("summary") or {}).get("symbol_code")
+        if sc:
+            sc = sc.split("_")[0]
+            x["sym"][sc] = x["sym"].get(sc, 0) + 1
+    days = []
+    for day in sorted(by)[:7]:
+        x = by[day]
+        code, label = _sym(max(x["sym"], key=x["sym"].get) if x["sym"] else "")
+        days.append({"date": day, "code": code, "label": label, "tmax": max(x["t"]), "tmin": min(x["t"]),
+                     "rain_pct": round(max(x["p"])) if x["p"] else None})
+    if len(days) < 3:
+        raise RuntimeError("met.no")
+    return days, "met.no"
+
+
+def _w_wttr(lat, lon):
+    d = _get("https://wttr.in/%.3f,%.3f?format=j1" % (lat, lon), timeout=6.0)
+    days = []
+    for w in d["weather"]:
+        hrs = w.get("hourly") or []
+        desc = hrs[len(hrs) // 2]["weatherDesc"][0]["value"] if hrs else ""
+        code, label = _sym(desc)
+        rain = max((int(h.get("chanceofrain", 0)) for h in hrs), default=None)
+        days.append({"date": w["date"], "code": code, "label": label, "tmax": float(w["maxtempC"]), "tmin": float(w["mintempC"]),
+                     "rain_pct": rain})
+    if not days:
+        raise RuntimeError("wttr.in")
+    return days, "wttr.in"
+
+
 def weather(lat: float, lon: float) -> dict:
     def fetch():
-        d = _get("https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&daily=weather_code,temperature_2m_max,"
-                 "temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7" % (lat, lon))
-        dl = d["daily"]
-        days = [{"date": dl["time"][i], "code": dl["weather_code"][i], "label": WMO.get(dl["weather_code"][i], "mixed"),
-                 "tmax": dl["temperature_2m_max"][i], "tmin": dl["temperature_2m_min"][i],
-                 "rain_pct": dl["precipitation_probability_max"][i]} for i in range(len(dl["time"]))]
-        wet = sum(1 for x in days if (x["rain_pct"] or 0) >= 60 or x["code"] >= 63)
-        hot = sum(1 for x in days if (x["tmax"] or 0) >= 38)
-        note = (f"Wet on {wet} of 7 days: outdoor experiences may soften, keep them on LIVE ONLY." if wet >= 3 else
-                f"Very hot on {hot} days: daytime activities may soften." if hot >= 3 else
-                "Fair week: no weather reason to change the plan.")
-        return {"status": "live", "source": "open-meteo.com", "days": days, "note": note, "wet_days": wet}
+        # three free, keyless sources: Open-Meteo first; a shared host IP can be rate-limited there, so fall back
+        last = None
+        for src in (_w_openmeteo, _w_metno, _w_wttr):
+            try:
+                days, source = src(lat, lon)
+                note, wet = _note(days)
+                return {"status": "live", "source": source, "days": days, "note": note, "wet_days": wet}
+            except Exception as e:
+                last = e
+        raise last or RuntimeError("weather")
     return _cached(f"w:{lat:.2f},{lon:.2f}", fetch)
 
 
