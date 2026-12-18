@@ -189,22 +189,62 @@
     $$(".view").forEach((v) => v.classList.toggle("on", v === boardView));
     $$(".rail nav a").forEach((a) => a.classList.remove("on"));
     const c = $("#crumb"); if (c) c.textContent = t("sh.board", "Board");
-    stage.scrollTop = 0; act("▦ " + t("sh.board", "Board"));
+    stage.scrollTop = 0; scrollTo({ top: 0 }); act("▦ " + t("sh.board", "Board"));
   }
   if (boardBtn) boardBtn.addEventListener("click", () => board());
   addEventListener("ss:module", () => { if (boardOn) { boardOn = false; if (boardBtn) boardBtn.setAttribute("aria-pressed", "false"); } });
   // clicking the tab that is already active while the Board shows brings that module back
   $$(".rail nav a").forEach((a) => a.addEventListener("click", () => { if (boardOn && location.hash === a.getAttribute("href")) setTimeout(() => dispatchEvent(new HashChangeEvent("hashchange")), 0); }));
 
-  // + New plan: open the planner and put the cursor in its place search
-  on("newPlan", () => {
-    board(false);
-    const go = () => { const i = $("#pTo") || $("#pCity"); if (i) { i.focus(); i.select && i.select(); } };
-    if (!/#\/console\/(flights|hotels|experiences)/.test(location.hash)) { location.hash = "#/console/flights"; setTimeout(go, 120); } else go();
-    act("+ " + t("sh.new", "New plan"));
-  });
+  // + New plan (v18): a small chooser first: what kind of plan, then the right planner opens with its search focused
+  const NP = [
+    { mod: "flights", ico: "✈", h: ["np.fl", "Flight seats"], p: ["np.flP", "Pre-buy seat blocks on a route, from an Indian hub to any city."] },
+    { mod: "hotels", ico: "🏨", h: ["np.ho", "Hotel rooms"], p: ["np.hoP", "Pre-buy room nights in one city, by guest type."] },
+    { mod: "experiences", ico: "🎟", h: ["np.ex", "Experiences and transfers"], p: ["np.exP", "Tours, activities and airport transfers in one city."] },
+    { mod: "portfolio", ico: "💼", h: ["np.pf", "Several places, one budget"], p: ["np.pfP", "Split one rupee budget across up to 8 places."] },
+    { mod: "radar", ico: "📡", h: ["np.ra", "Find where to buy"], p: ["np.raP", "Scan every place and rank this week's best buys."] },
+  ];
+  let npBox = null, npBack = null;
+  function newPlan(open) {
+    if (!npBox) {
+      npBox = el("div", "np-modal"); npBox.hidden = true; npBox.setAttribute("role", "dialog"); npBox.setAttribute("aria-modal", "true"); npBox.setAttribute("aria-labelledby", "npH");
+      const card = el("div", "np-card");
+      const head = el("div", "np-head"); const h = el("h3", null, t("np.h", "Start a new plan")); h.id = "npH";
+      const x = el("button", "np-x", "✕"); x.type = "button"; x.setAttribute("aria-label", t("cc.close", "Close")); x.addEventListener("click", () => newPlan(false));
+      head.append(h, x); card.appendChild(head);
+      card.appendChild(el("p", "np-sub", t("np.sub", "What do you want to pre-buy? Pick one and the planner opens ready for a place.")));
+      const grid = el("div", "np-grid");
+      NP.forEach((o, i) => {
+        const b = el("button", "np-opt"); b.type = "button"; b.dataset.mod = o.mod;
+        b.append(el("span", "np-ico", o.ico), el("strong", null, t(o.h[0], o.h[1])), el("small", null, t(o.p[0], o.p[1])), el("kbd", null, String(i + 1)));
+        b.addEventListener("click", () => pick(o.mod)); grid.appendChild(b);
+      });
+      card.appendChild(grid);
+      npBox.appendChild(card); document.body.appendChild(npBox);
+      npBox.addEventListener("click", (e) => { if (e.target === npBox) newPlan(false); });
+      npBox.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { e.preventDefault(); newPlan(false); }
+        const n = +e.key; if (n >= 1 && n <= NP.length) { e.preventDefault(); e.stopPropagation(); pick(NP[n - 1].mod); }
+        if (e.key === "Tab") { const f = [...npBox.querySelectorAll("button")]; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } }
+      });
+    }
+    const show = open !== false;
+    if (show) { npBack = document.activeElement; npBox.hidden = false; requestAnimationFrame(() => npBox.classList.add("in")); const f = npBox.querySelector(".np-opt"); if (f) f.focus(); }
+    else { npBox.classList.remove("in"); npBox.hidden = true; if (npBack && npBack.focus) npBack.focus(); }
+  }
+  function pick(mod) {
+    newPlan(false); board(false);
+    const focus = { flights: "#pTo", hotels: "#pCity", experiences: "#pCity", portfolio: "#pfAdd", radar: "#rdAdd" }[mod];
+    const go = () => { const i = focus && $(focus); if (i && i.offsetParent !== null) { i.focus(); i.select && i.select(); } };
+    const h = "#/console/" + mod;
+    if (location.hash !== h) { location.hash = h; setTimeout(go, 160); } else go();
+    const o = NP.find((x) => x.mod === mod) || NP[0]; act("+ " + t("sh.new", "New plan") + " · " + t(o.h[0], o.h[1]));
+  }
+  on("newPlan", () => newPlan(true));
+  addEventListener("ss:lang", () => { if (npBox && npBox.hidden) { npBox.remove(); npBox = null; } });   // rebuilt in the new language next time
+  window.SS_SHELL = Object.assign(window.SS_SHELL || {}, { newPlan });
 
-  // a module's view scrolls inside the work area now, so reset that scroller on every module change
-  addEventListener("ss:module", () => { if (stage && getComputedStyle(stage).overflowY === "auto") stage.scrollTop = 0; });
+  // v18: the whole page scrolls now (the work area is no longer a fixed box), so a module change goes back to the top
+  addEventListener("ss:module", () => { if (stage && getComputedStyle(stage).overflowY === "auto") stage.scrollTop = 0; else if (scrollY > 0) scrollTo({ top: 0 }); });
   if (window.I18N) I18N.apply(shell);
 })();

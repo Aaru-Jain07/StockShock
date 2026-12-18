@@ -31,8 +31,43 @@ def km(lat1, lon1, lat2, lon2) -> float:
     return 2 * 6371 * math.asin(min(1, math.sqrt(a)))
 
 
+_FIELDS = ("countries", "airports", "iata", "cities", "index", "keys", "grid")
+
+
 class World:
     def __init__(self):
+        # v18: the parsed tables are kept as one pickle next to the day snapshots (0.25 s to load instead of ~0.6 s to
+        # parse and sort 171k cities); it is rebuilt whenever a data file changes
+        import pickle
+        try:
+            from .api_core import _SNAP
+        except Exception:  # noqa: BLE001
+            _SNAP = None
+        files = [os.path.join(GEO, f) for f in ("countries.tsv", "airports.tsv", "cities.tsv.gz")]
+        sig = "-".join(f"{int(os.path.getmtime(f))}.{os.path.getsize(f)}" for f in files)
+        pk = os.path.join(_SNAP, f"world-{sig}.pickle") if _SNAP else None
+        if pk:
+            try:
+                with open(pk, "rb") as f:
+                    for k, v in zip(_FIELDS, pickle.load(f)):
+                        setattr(self, k, v)
+                return
+            except (OSError, ValueError, EOFError, pickle.UnpicklingError):
+                pass
+        self._parse()
+        if pk:
+            try:
+                tmp = pk + f".{os.getpid()}.tmp"
+                with open(tmp, "wb") as f:
+                    pickle.dump(tuple(getattr(self, k) for k in _FIELDS), f, protocol=pickle.HIGHEST_PROTOCOL)
+                os.replace(tmp, pk)
+                for old in os.listdir(_SNAP):
+                    if old.startswith("world-") and old.endswith(".pickle") and old != os.path.basename(pk):
+                        os.remove(os.path.join(_SNAP, old))
+            except OSError:
+                pass
+
+    def _parse(self):
         self.countries = {}
         for ln in open(os.path.join(GEO, "countries.tsv"), encoding="utf-8"):
             cc, name, cont = ln.rstrip("\n").split("\t")

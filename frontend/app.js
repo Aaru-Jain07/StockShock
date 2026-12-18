@@ -60,13 +60,13 @@
       catch (e) { try { Object.keys(localStorage).filter((x) => x.startsWith("ssc:")).forEach((x) => localStorage.removeItem(x)); localStorage.setItem("ssc:" + k, s); } catch (e2) {} }
     }
   };
-  async function api(path, { channel, body } = {}) {
+  async function api(path, { channel, body, quiet } = {}) {   // quiet: a background prefetch, not shown as the engine time
     const key = path + (body ? JSON.stringify(body) : "");
     if (cache.has(key)) return cache.get(key);
     if (!body && PERSIST.test(path)) {
       const hit = disk.get(key);
       if (hit) {
-        cache.set(key, hit); lastMs = 0; tele("ok");
+        cache.set(key, hit); if (!quiet) { lastMs = 0; tele("ok"); }
         fetch(API + path).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { cache.set(key, d); disk.set(key, d); } }).catch(() => {});
         return hit;
       }
@@ -74,17 +74,17 @@
     if (channel && inflight[channel]) inflight[channel].abort();
     const ctl = new AbortController(); if (channel) inflight[channel] = ctl;
     const t0 = performance.now();
-    tele("busy");
+    if (!quiet) tele("busy");
     try {
       const res = await fetch(API + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal } : { signal: ctl.signal });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || data.error || res.statusText);
-      lastMs = Math.round(performance.now() - t0); tele("ok");
+      if (!quiet) { lastMs = Math.round(performance.now() - t0); tele("ok"); }
       if (cache.size > 120) cache.delete(cache.keys().next().value);
       cache.set(key, data);
       if (!body && PERSIST.test(path)) disk.set(key, data);
       return data;
-    } catch (e) { if (e.name !== "AbortError") tele("err"); throw e; }
+    } catch (e) { if (e.name !== "AbortError" && !quiet) tele("err"); throw e; }
     finally { if (channel && inflight[channel] === ctl) delete inflight[channel]; }
   }
   // fire-and-forget: have the server pre-compute forecasts for destinations the user is likely to open next
@@ -892,7 +892,7 @@
     try { state.catalog = await api("/catalog"); } catch { $("#liveTxt").textContent = "Engine offline"; }
     addEventListener("hashchange", route);
     route();
-    if (state.catalog) api("/plan" + qs(params(state.m.flights, "flights"))).catch(() => {});   // warm the default route
+    if (state.catalog) api("/plan" + qs(params(state.m.flights, "flights")), { quiet: true }).catch(() => {});   // warm the default route
   }
   boot();
 })();

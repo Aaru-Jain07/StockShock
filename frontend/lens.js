@@ -1,12 +1,11 @@
-/* STOCKSHOCK · AD RING (v16) — the BriefReady camera tour, re-themed for STOCKSHOCK.
-   The ad's real-world photos stand in a 3D ring (CSS 3D, no WebGL); a camera glides round the inside of the ring from one
-   photo to the next (cubic in-out), pushes in and holds each one for a whole bar of the soundtrack, while a charged wire
-   threads the photos it has visited. One kinetic word per photo, a stat slam of the engine's real numbers, a God's-eye
-   view of the whole ring, then the end card writes STOCKSHOCK and a bolt strikes it. After the ad the SAME camera keeps
-   touring the ring behind the hero (experiences only, ~7 s a photo, capped at 30 fps), with live radar captions.
+/* STOCKSHOCK · AD LENS (v18) — a camera tour through one lens.
+   Each real-world photo fills the screen while the camera drifts over it (a slow push in with a small sideways move, cubic
+   eased, never more than ~3% of the frame); the next photo opens over it through a glowing aperture iris (or a sideways wipe
+   on the glide cuts), on the soundtrack's bar. One kinetic word per photo, a stat slam of the engine's real numbers, then the
+   end card writes STOCKSHOCK and a bolt strikes it. After the ad the same camera keeps touring the experiences behind the
+   hero (~7 s a photo, capped at 30 fps). No photo names, credits or links on screen: the licences are in PHOTO_CREDITS.md.
    Every frame is a pure function of the ad clock, so skipping, a language switch or a slow frame never desyncs it.
-   Plays once per tab (?ad=1 replays); click turns sound on, Esc / Skip / scroll skips; reduced motion = no ad.
-   Photos: frontend/reel/NN.jpg (others/fetch_reel_photos.py) → Wikimedia Commons → a drawn canvas scene. */
+   Plays once per tab (?ad=1 replays); click turns sound on, Esc / Skip / scroll skips; reduced motion = no ad, still photos. */
 (function () {
   const root = document.getElementById("reel"); if (!root) return;
   window.SS_REEL_COVER = scrollY < innerHeight * 0.1;
@@ -55,9 +54,9 @@
 
   /* ------------------------------------------------------------ DOM ------------------------------------------------------------ */
   const stage = root.querySelector(".reel-stage"), cv = root.querySelector(".reel-bolt"), g = cv.getContext("2d"), flash = root.querySelector(".reel-flash"), glow = root.querySelector(".reel-glow");
-  const word = D("reelWord"), endCard = D("reelEnd"), credit = D("reelCredit"), live = D("reelLive"), skipB = D("reelSkip"), sndB = D("reelSnd"), stats = D("reelStats");
-  root.classList.add("ring");
-  const world = el("div", "world"), wire = el("canvas", "ring-wire"), wg = wire.getContext("2d");
+  const word = D("reelWord"), endCard = D("reelEnd"), skipB = D("reelSkip"), sndB = D("reelSnd"), stats = D("reelStats");
+  root.classList.add("lens");
+  const world = el("div", "world"), wire = el("canvas", "lens-iris"), wg = wire.getContext("2d");
   stage.append(world, wire);
   (function grain() { try { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"), im = x.createImageData(128, 128); for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 22; } x.putImageData(im, 0, 0); const gr = root.querySelector(".reel-grain"); if (gr) gr.style.backgroundImage = `url(${c.toDataURL()})`; } catch (e) { /* no 2D canvas: no grain */ } })();
 
@@ -87,112 +86,70 @@
     else { const sun = x.createRadialGradient(w * 0.7, h * 0.62, 10, w * 0.7, h * 0.62, 320); sun.addColorStop(0, "rgba(255,190,90,.55)"); sun.addColorStop(1, "rgba(255,190,90,0)"); x.fillStyle = sun; x.fillRect(0, 0, w, h); }
     return c.toDataURL("image/jpeg", 0.8);
   }
-  const title = (ph) => ph.title || ph.file.replace(/_/g, " ").replace(/\.(jpe?g|JPG)$/i, "").replace(/,? ?(May|Dec) \d{4}.*$/, "");
 
-  /* ------------------------------------------------------------ live radar for the captions ------------------------------------------------------------ */
-  const radar = {};
-  fetch(API + "/radar?limit=40").then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => {
-    (d.rows || []).forEach((r) => { const k = r.dest_id + ":" + r.kind; if (!radar[k] || radar[k].score < r.score) radar[k] = r; if (!radar[r.dest_id] || radar[r.dest_id].score < r.score) radar[r.dest_id] = r; });
-    items.forEach(tagText);
-  }).catch(() => {});
-  function tagText(it) {
-    const ph = PHOTOS[it.p], r = ph.dest && (radar[ph.dest + ":" + ph.kind] || radar[ph.dest]);
-    it.tb.textContent = r ? `${String(it.n + 1).padStart(2, "0")} · ${r.dest} · ${r.product}` : `${String(it.n + 1).padStart(2, "0")} · ${ph.storm ? "demand shock" : (ph.kind || "trip")}`;
-    it.ts.textContent = r ? `score ${r.score} · margin ${Math.round(r.margin_pct)}%` : title(ph);
-    it.tag.className = "ptag " + (ph.storm ? "m" : r ? "c" : "q");
+  /* ------------------------------------------------------------ the lens: one photo fills the screen, the camera drifts over it, an aperture opens on the next ------------------------------------------------------------ */
+  let items = [], W = innerWidth, H = innerHeight;
+  const SM = (v) => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v));
+  function moveFor(n) {   // a seeded camera move per photo: a slow push in with a sideways drift (never more than ~3% of the frame)
+    let s = n * 7919 + 13; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280); const d = r() < 0.5 ? -1 : 1;
+    return { x0: d * (1 + r() * 1.6), y0: (r() - 0.5) * 1.6, z0: 1.05 + r() * 0.02, x1: -d * (1 + r() * 1.6), y1: (r() - 0.5) * 1.6, z1: 1.11 + r() * 0.03, cx: 34 + r() * 32, cy: 34 + r() * 30 };
   }
-  function captions(it) {
-    if (!it) return; const ph = PHOTOS[it.p];
-    credit.textContent = "";
-    if (ph.src) credit.appendChild(el("span", null, `📷 ${ph.title} · ${ph.lic}`));
-    else { const a = el("a", null, `📷 ${title(ph)} · ${ph.lic} · Wikimedia Commons`); a.href = COMMONS + "File:" + encodeURIComponent(ph.file); a.target = "_blank"; a.rel = "noopener"; credit.appendChild(a); }
-    const r = ph.dest && (radar[ph.dest + ":" + ph.kind] || radar[ph.dest]);
-    live.textContent = r ? `RADAR · ${r.dest.toUpperCase()} · ${r.product.toUpperCase()} · SCORE ${r.score} · MARGIN ${Math.round(r.margin_pct)}%` : "";
-    live.hidden = !r || mode === "ad";
-  }
-
-  /* ------------------------------------------------------------ the ring ------------------------------------------------------------ */
-  let items = [], W = innerWidth, H = innerHeight, RR = 0, STEP = 36;
-  const PERSP = 1000, RAD = Math.PI / 180, cam = { x: 0, y: 0, z: 0, ry: 0, rx: 0 };
   function build(list) {
     world.textContent = "";
     items = list.map((p, n) => {
       const img = el("img"); img.alt = ""; img.draggable = false; img.decoding = "async";
       want(p).then((src) => { img.src = src || drawn(p); });
-      const tag = el("figcaption", "ptag"), tb = el("b"), ts = el("span"); tag.append(el("i"), tb, ts);
-      const fig = el("figure", "ph"); fig.append(img, tag); fig.style.display = "none"; world.appendChild(fig);
-      const it = { fig, tag, tb, ts, p, n, op: 0, shown: false }; tagText(it); return it;
+      const fig = el("figure", "ph"); fig.appendChild(img); fig.style.visibility = "hidden"; world.appendChild(fig);
+      return { fig, p, n, m: moveFor(n), on: false, _t: "", _c: "", _z: "" };
     });
     layout();
   }
-  function layout() {   // the photos stand in a ring, facing its centre; the camera travels round the inside
-    W = root.clientWidth || innerWidth; H = root.clientHeight || innerHeight; const n = items.length || 10; STEP = 360 / n;
-    RR = W * 1.2 * 1.16 * n / (2 * Math.PI);
-    items.forEach((it, i) => {
-      const a = i * STEP; it.a = a; it.ry = -a; it.x = RR * Math.sin(a * RAD); it.z = -RR * Math.cos(a * RAD); it.y = Math.sin(i * 1.7) * H * 0.06;
-      Object.assign(it.fig.style, { width: W * 1.2 + "px", height: H * 1.2 + "px", marginLeft: -W * 0.6 + "px", marginTop: -H * 0.6 + "px", transform: `translate3d(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px,${it.z.toFixed(1)}px) rotateY(${it.ry}deg)` });
-      it.ax = W * 0.26; it.ay = -H * 0.3;   // where the wire pins into the photo (the tag dot)
-    });
+  function layout() {
+    W = root.clientWidth || innerWidth; H = root.clientHeight || innerHeight;
     const dpr = Math.min(1.25, devicePixelRatio || 1); wire.width = W * dpr; wire.height = H * dpr; wg.setTransform(dpr, 0, 0, dpr, 0, 0);
     sizeCv();
   }
   addEventListener("resize", () => { if (items.length) layout(); });
-  const at = (ang, r, y) => ({ x: r * Math.sin(ang * RAD), y, z: -r * Math.cos(ang * RAD), ry: -ang, rx: 0 });
-  const pose = (i, push = 0, drift = 0) => { const it = items[i]; return Object.assign(at(it.a + drift * 1.1, RR - W * (0.03 + 0.065 * (1 - push)), it.y), { ang: it.a + drift * 1.1 }); };
-  const over = () => ({ x: -0.3 * W, y: -3.9 * H, z: 1.6 * RR, ry: 0, rx: -30, ang: 0 });
-  const mix = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z + (b.z - a.z) * u, ry: a.ry + (b.ry - a.ry) * u, rx: a.rx + (b.rx - a.rx) * u });
-  function glideRing(i, u) {   // the shortest way round the ring, pulling in towards the centre mid-way so the neighbours show
-    const from = pose((i - 1 + items.length) % items.length, 1, 1), to = pose(i, 0, -1); let d = to.ang - from.ang; d = ((d % 360) + 540) % 360 - 180;
-    const ang = from.ang + d * u, r = (RR - W * 0.06) - Math.sin(Math.PI * u) * RR * 0.32; return at(ang, r, from.y + (to.y - from.y) * u - Math.sin(Math.PI * u) * H * 0.08);
+  function put(it, v, extra, clip, z) {   // v: 0..1 through this photo's camera move
+    const m = it.m, e = SM(v), x = m.x0 + (m.x1 - m.x0) * e + (extra.x || 0), y = m.y0 + (m.y1 - m.y0) * e, sc = m.z0 + (m.z1 - m.z0) * e + (extra.z || 0);
+    const tr = `translate3d(${x.toFixed(2)}%,${y.toFixed(2)}%,0) scale(${sc.toFixed(4)})`;
+    if (!it.on) { it.on = true; it.fig.style.visibility = "visible"; }
+    if (it._t !== tr) { it.fig.style.transform = tr; it._t = tr; }
+    if (it._c !== clip) { it.fig.style.clipPath = clip; it._c = clip; }
+    if (it._z !== z) { it.fig.style.zIndex = z; it._z = z; }
   }
-  function apply() { world.style.transform = `rotateX(${cam.rx.toFixed(3)}deg) rotateY(${(-cam.ry).toFixed(3)}deg) translate3d(${(-cam.x).toFixed(1)}px,${(-cam.y).toFixed(1)}px,${(-cam.z).toFixed(1)}px)`; }
-  function depth(it) { const th = -cam.ry * RAD, qx = it.x - cam.x, qz = it.z - cam.z; return { z1: -qx * Math.sin(th) + qz * Math.cos(th), facing: Math.cos((it.ry - cam.ry) * RAD) }; }
-  function vis(i, glideDone, all) {
-    items.forEach((it, k) => {
-      const d = depth(it), hidden = d.z1 > -W * 0.02 || (!all && d.facing < 0.05);
-      const near = Math.min(Math.abs(k - i), items.length - Math.abs(k - i));
-      const tgt = hidden ? 0 : all ? 0.92 : near === 0 ? 1 : near === 1 ? 0.6 : 0;   // only the photo and its neighbours stay composited
-      it.op += (tgt - it.op) * (mode === "loop" ? 0.22 : 0.16);
-      const show = it.op >= 0.02; if (show !== it.shown) { it.shown = show; it.fig.style.display = show ? "" : "none"; }
-      if (show) { const o = it.op.toFixed(2); if (it._o !== o) { it.fig.style.opacity = o; it._o = o; } }
-      it.fig.classList.toggle("on", !all && k === i && glideDone);
-    });
+  function hideAll(keep) { items.forEach((it) => { if (it.on && !keep.includes(it)) { it.on = false; it.fig.style.visibility = "hidden"; } }); }
+  let iris = null;   // the aperture ring drawn at the edge of the opening frame
+  function drawIris(cx, cy, r, u) {
+    wg.clearRect(0, 0, W, H); if (u <= 0 || u >= 1) return;
+    const a = Math.sin(Math.PI * u), gr = wg.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+    gr.addColorStop(0, "#ffd21f"); gr.addColorStop(0.5, "#ff3d81"); gr.addColorStop(1, "#2ee6f0");
+    wg.globalAlpha = a * 0.9; wg.lineWidth = 2.5; wg.strokeStyle = gr; wg.beginPath(); wg.arc(cx, cy, r, 0, 7); wg.stroke();
+    wg.globalAlpha = a * 0.25; wg.lineWidth = 14; wg.beginPath(); wg.arc(cx, cy, r + 6, 0, 7); wg.stroke(); wg.globalAlpha = 1;
   }
-  function sample(i, local, glide, fromOver) {   // shot i: glide round the ring from the previous photo, then push in and hold
-    const arrive = pose(i, 0, -1), hold = pose(i, 1, 1);
-    if (local < glide) { const u = EIO(local / glide); Object.assign(cam, fromOver ? mix(over(), arrive, u) : glideRing(i, u)); }
-    else Object.assign(cam, mix(arrive, hold, EIO((local - glide) / (1 - glide))));
-    apply(); vis(i, local >= glide * 0.75); drawWire(i, local < glide ? EIO(local / glide) : 1, false);
+  // shot i at local 0..1: the first `glide` of it opens photo i over photo i-1 (an aperture iris, or a sideways wipe), the rest holds and drifts
+  function sample(i, local, glide, first, style) {
+    const n = items.length, cur = items[i], prev = first ? null : items[(i - 1 + n) % n], span = 1 + glide;
+    if (local >= glide || !prev) { put(cur, (local + (prev ? 0 : glide)) / span, {}, "none", "2"); hideAll([cur]); drawIris(0, 0, 0, 0); return; }
+    const u = EIO(local / glide);
+    put(prev, (1 + local) / span, { z: u * 0.04, x: style === "wipe" ? -u * 3 : 0 }, "none", "1");
+    if (style === "wipe") { put(cur, local / span, { x: (1 - u) * 7 }, `inset(0 0 0 ${((1 - u) * 100).toFixed(2)}%)`, "2"); drawIris(0, 0, 0, 0); }
+    else {
+      const R = Math.hypot(W, H) * 0.62 * u, cx = W * cur.m.cx / 100, cy = H * cur.m.cy / 100;
+      put(cur, local / span, { z: (1 - u) * 0.06 }, `circle(${R.toFixed(1)}px at ${cur.m.cx.toFixed(1)}% ${cur.m.cy.toFixed(1)}%)`, "2"); drawIris(cx, cy, R, u);
+    }
+    hideAll([cur, prev]);
   }
-  function overview(u, from) {   // rise above the ring: the God's-eye view of the whole tour
-    const k = from == null ? items.length - 1 : from; Object.assign(cam, mix(pose(k, 1, 1), over(), EIO(u))); apply(); vis(k, false, u > 0.35); drawWire(k, 1, u > 0.35);
-  }
-  function project(it) {
-    const th = -cam.ry * RAD, c = Math.cos(th), sn = Math.sin(th), ax = cam.rx * RAD;
-    const rx = it.ry * RAD, px = it.x + it.ax * Math.cos(rx), pz = it.z - it.ax * Math.sin(rx);
-    const qx = px - cam.x, qy = it.y + it.ay - cam.y, qz = pz - cam.z;
-    const x1 = qx * c + qz * sn, z1 = -qx * sn + qz * c, y2 = qy * Math.cos(ax) - z1 * Math.sin(ax), z2 = qy * Math.sin(ax) + z1 * Math.cos(ax);
-    if (z2 > PERSP * 0.9) return null; const f = PERSP / (PERSP - z2); return { x: W / 2 + x1 * f, y: H / 2 + y2 * f, f };
-  }
-  function drawWire(i, u, all) {   // a charged wire threads every photo the camera has visited; its head rides to the next one
-    wg.clearRect(0, 0, W, H);
-    const pts = []; for (let k = all ? 0 : Math.max(0, i - 4); k <= Math.min(items.length - 1, i + 1); k++) { const it = items[k]; if (!all && !it.shown && k !== i + 1) continue; const p = project(it); if (p) pts.push(Object.assign(p, { k })); }
-    const done = pts.filter((p) => p.k <= i), next = pts.find((p) => p.k === i + 1); if (!done.length) return;
-    const gr = wg.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#ffd21f"); gr.addColorStop(0.55, "#ff3d81"); gr.addColorStop(1, "#2ee6f0");
-    wg.beginPath(); wg.moveTo(done[0].x, done[0].y);
-    for (let n = 1; n < done.length; n++) { const a = done[n - 1], b = done[n]; wg.quadraticCurveTo((a.x + b.x) / 2, Math.min(a.y, b.y) - 70, b.x, b.y); }
-    if (all && done.length > 2) { const a = done[done.length - 1], b = done[0]; wg.quadraticCurveTo((a.x + b.x) / 2, Math.min(a.y, b.y) - 70, b.x, b.y); }
-    const lastP = done[done.length - 1]; let hx = lastP.x, hy = lastP.y;
-    if (next && u < 1 && !all) { hx = lastP.x + (next.x - lastP.x) * u; hy = lastP.y + (next.y - lastP.y) * u - Math.sin(Math.PI * u) * 70; wg.lineTo(hx, hy); }
-    wg.lineCap = wg.lineJoin = "round"; wg.strokeStyle = "rgba(255,210,31,.18)"; wg.lineWidth = 12; wg.stroke(); wg.strokeStyle = gr; wg.lineWidth = 3; wg.stroke();
-    done.forEach((p) => { wg.fillStyle = "#fffbe6"; wg.beginPath(); wg.arc(p.x, p.y, 3.5 * Math.min(1.4, p.f), 0, 7); wg.fill(); });
-    wg.fillStyle = "rgba(255,210,31,.22)"; wg.beginPath(); wg.arc(hx, hy, 16, 0, 7); wg.fill(); wg.fillStyle = "#ffd21f"; wg.beginPath(); wg.arc(hx, hy, 6, 0, 7); wg.fill();
+  function overview(u, from) {   // the stat slam: the last photo pulls back and dims under the numbers
+    const k = from == null ? items.length - 1 : from, it = items[k]; if (!it) return;
+    put(it, 1, { z: -0.06 * EIO(u) }, "none", "2"); hideAll([it]); drawIris(0, 0, 0, 0);
+    const o = (1 - 0.45 * EIO(u)).toFixed(2); if (world.style.opacity !== o) world.style.opacity = o;
   }
 
   /* ------------------------------------------------------------ lightning: the STOCKSHOCK cut, at most one flash a second ------------------------------------------------------------ */
   const CW = () => cv.clientWidth, CH = () => cv.clientHeight;
   function sizeCv() { const d = Math.min(devicePixelRatio || 1, 1.25); cv.width = Math.max(1, CW() * d); cv.height = Math.max(1, CH() * d); g.setTransform(d, 0, 0, d, 0, 0); }
-  function boltPath(x0, y1 = CH() + 10) { const pts = [[x0, -10]]; let x = x0, y = -10; while (y < y1) { y += CH() / 26; x += (Math.random() - 0.5) * CW() * 0.06; pts.push([x, y]); } return pts; }
+  function boltPath(x0, y1 = CH() + 10) { const pts = [[x0, -10]]; let x = x0, y = -10; while (y < y1) { y += Math.max(6, CH() / 26); x += (Math.random() - 0.5) * CW() * 0.06; pts.push([x, y]); } return pts; }
   function branch(from, n) { const out = [from.slice()]; let [x, y] = from; const dir = Math.random() < 0.5 ? -1 : 1; for (let k = 0; k < n; k++) { x += dir * (10 + Math.random() * 40); y += 12 + Math.random() * 26; out.push([x, y]); } return out; }
   function stroke(pts, w, col, blur) { g.strokeStyle = col; g.lineWidth = w; g.shadowColor = col; g.shadowBlur = blur; g.lineJoin = "round"; g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
   function drawBolt(b, a) { g.clearRect(0, 0, CW(), CH()); if (!b || a <= 0) return; g.globalAlpha = a; stroke(b.path, 9, "rgba(46,230,240,.35)", 30); stroke(b.path, 3.2, "#fff6cf", 18); stroke(b.path, 1.3, "#ffffff", 4); b.br.forEach((x) => { stroke(x, 2, "rgba(255,210,31,.8)", 12); stroke(x, 0.8, "#fff", 2); }); g.globalAlpha = 1; g.shadowBlur = 0; }
@@ -235,7 +192,7 @@
   }
 
   /* ------------------------------------------------------------ the clock ------------------------------------------------------------ */
-  let mode = "ad", t0 = 0, curShot = -1, curWord = -1, slamOn = false, endOn = false, lastCap = -1, lastF = 0;
+  let mode = "ad", t0 = 0, curShot = -1, curWord = -1, slamOn = false, endOn = false, lastF = 0;
   const P = { x: innerWidth / 2, y: innerHeight / 2 };
   function frame(now) {
     requestAnimationFrame(frame);
@@ -254,8 +211,8 @@
         if (tt >= HERO_AT) return finishAd(false);
         if (tt < SLAM_AT) {
           const i = Math.min(N - 1, Math.floor(tt / SHOT)), local = (tt - i * SHOT) / SHOT, glide = TRANS / SHOT;
-          if (i !== curShot) { curShot = i; const c = AD[i].cut; if (SND && c !== "cut") SND.cut(c); if (c === "bolt") strike(); captions(items[i]); }
-          sample(i, local, glide, i === 0);
+          if (i !== curShot) { curShot = i; const c = AD[i].cut; if (SND && c !== "cut") SND.cut(c); if (c === "bolt") strike(); }
+          sample(i, local, glide, i === 0, AD[i].cut === "glide" ? "wipe" : "iris");
           if (local >= glide * 0.55 && curWord !== i) { curWord = i; showWord([].concat(AD[i].w).map((k) => t(k)).join(" ")); }
         } else {
           overview(Math.min(1, (tt - SLAM_AT) / (BT * 4)));
@@ -263,17 +220,16 @@
           if (tt >= END_AT && !endOn) { endOn = true; endcard(); }
         }
       } else if (REDUCED) {
-        const k = Math.floor(tt / PER) % items.length; if (k !== lastCap) { lastCap = k; captions(items[k]); } sample(k, 1, 0.3);
-      } else {   // the hero loop: photo 0..n-1, then the God's-eye view, then back in to photo 0 — one continuous camera
-        const n = items.length, cyc = tt / PER, k = Math.floor(cyc) % (n + 1), local = cyc - Math.floor(cyc);
-        if (k < n) { sample(k, local, 0.3, k === 0); if (k !== lastCap) { lastCap = k; captions(items[k]); } }
-        else overview(EIO(Math.min(1, local / 0.55)));
+        const k = Math.floor(tt / PER) % items.length; sample(k, 1, 0.3, true, "iris");
+      } else {   // the hero loop: one continuous camera through the experiences, an iris and a wipe in turn
+        const n = items.length, cyc = tt / PER, k = Math.floor(cyc) % n, local = cyc - Math.floor(cyc);
+        sample(k, local, 0.19, cyc < 1, k % 2 ? "wipe" : "iris");
       }
     } catch (e) { console.warn("[ring]", e); }
   }
   function toLoop() {
-    mode = "loop"; build(LOOP_P); lastCap = -1;
-    t0 = performance.now() - PER * items.length * 1000;   // start at the God's-eye view and glide down into the first photo
+    mode = "loop"; build(LOOP_P); world.style.opacity = "";
+    t0 = performance.now();
   }
   function finishAd(fast) {
     if (mode !== "ad") return;
@@ -297,7 +253,7 @@
     if (SND.start(el2, Math.max(0, END_AT - el2))) { sndB.classList.add("on"); setTimeout(() => (sndB.hidden = true), 900); }
   }
   sndB.addEventListener("click", (e) => { e.stopPropagation(); soundOn(); });
-  document.addEventListener("pointerdown", (e) => { if (mode === "ad" && !e.target.closest(".reel-skip, select, .reel-credit a")) soundOn(); }, true);
+  document.addEventListener("pointerdown", (e) => { if (mode === "ad" && !e.target.closest(".reel-skip, select")) soundOn(); }, true);
   addEventListener("keydown", (e) => { if (mode !== "ad") return; if (e.key === "Escape") finishAd(true); else if (!e.metaKey && !e.ctrlKey && e.key !== "Tab") soundOn(); });
   addEventListener("ss:lang", () => { if (mode === "ad" && curWord >= 0) { wordShown = ""; showWord([].concat(AD[curWord].w).map((k) => t(k)).join(" ")); } });
 
@@ -322,3 +278,4 @@
   } else go();
   window.SS_REEL = { skip: () => finishAd(true), get mode() { return mode; }, photos: PHOTOS };
 })();
+

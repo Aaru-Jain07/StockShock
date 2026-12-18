@@ -4,7 +4,7 @@
     python others/fetch_reel_photos.py
 
 Without this the page loads the same photos straight from Wikimedia Commons; with neither, it draws a storm scene.
-Every photo stays credited on screen and in frontend/reel/CREDITS.md (licences are on each file's Commons page)."""
+Every photo is credited in PHOTO_CREDITS.md and frontend/reel/CREDITS.md (licences are on each file's Commons page)."""
 import os
 import sys
 import urllib.parse

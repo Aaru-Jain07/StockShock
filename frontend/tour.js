@@ -55,14 +55,14 @@
     if (root) return;
     lastFocus = document.activeElement; i = 0;
     root = el("div", "tour"); spot = el("div", "tour-spot"); document.body.append(spot, root);
-    addEventListener("keydown", key, true); addEventListener("resize", place);
+    addEventListener("keydown", key, true); addEventListener("resize", place); addEventListener("scroll", place, { passive: true }); if (scrollY > 0) scrollTo({ top: 0 });   // v18: the page scrolls, so the spotlight follows it
     render();
     if (!force && window.VOLT) VOLT.close();
   }
   function finish() {
     try { localStorage.setItem(seenKey(), "1"); localStorage.removeItem("ss_tour_pending"); } catch (e) {}
     if (root) { root.remove(); spot.remove(); root = spot = null; }
-    removeEventListener("keydown", key, true); removeEventListener("resize", place);
+    removeEventListener("keydown", key, true); removeEventListener("resize", place); removeEventListener("scroll", place);
     location.hash = "#/console/overview";
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
     if (window.VOLT) setTimeout(() => VOLT.open(), 400);

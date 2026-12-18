@@ -15,6 +15,61 @@ _RADAR: dict = {}
 _ATLAS: dict = {}
 _CATALOG: dict = {}
 
+# ---- plan, replay, frontier, portfolio, what-if, backtest: the same question gets the same answer (seeded futures,
+# deterministic solver), so answers are kept in memory, and the default-budget ones also on disk for their week ----
+from collections import OrderedDict as _OD
+_MEMO: "_OD[tuple, dict]" = _OD()
+# the console's opening question in each module (app.js: state.m defaults + params())
+DEFAULT_PLANS = ({"weeks": "8", "budget": "100", "risk": "balanced", "kinds": "flight", "dest": "dubai", "origin": "DEL"},
+                 {"weeks": "8", "budget": "100", "risk": "balanced", "kinds": "hotel", "dest": "dubai"},
+                 {"weeks": "8", "budget": "100", "risk": "balanced", "kinds": "activity,transfer", "dest": "goa"})
+DEFAULT_PORTFOLIO = {"ids": "goa,dubai,bali,london", "budget_inr": "30000000", "weeks": "8", "risk": "balanced",
+                     "kinds": "flight,hotel,activity,transfer"}
+_MEMO_ROUTES = {"plan", "replay", "frontier", "portfolio", "whatif", "backtest"}
+
+
+_KEY_DEFAULTS = {"weeks": "8", "budget": "100", "risk": "balanced", "replay": "0"}
+
+
+def _norm(v) -> str:
+    if isinstance(v, bool):
+        return "1" if v else "0"
+    v = str(v).strip()
+    if v.lower() in ("true", "false"):
+        return "1" if v.lower() == "true" else "0"
+    try:
+        f = float(v)
+        return str(int(f)) if f.is_integer() else repr(f)
+    except ValueError:
+        return v
+
+
+def _memo_key(route: str, params: dict) -> tuple:
+    """The same question asked through either server (FastAPI fills in defaults, the dev server doesn't) gets one key."""
+    q = {str(k): _norm(v) for k, v in params.items() if not str(k).startswith("_") and v not in (None, "")}
+    q = {k: v for k, v in q.items() if _KEY_DEFAULTS.get(k) != v}
+    if q.get("city"):
+        q.pop("dest", None)
+    p = tuple(sorted(q.items()))
+    return (route, str(service._start(params.get("start") or None).date()), p)
+
+
+def _plain(route: str, params: dict) -> bool:
+    if route == "portfolio":         # the Portfolio tab always sends a rupee budget; keep its opening one on disk
+        return str(params.get("budget_inr")) in ("30000000", "3e7", "30000000.0")
+    return str(params.get("budget", "100")) in ("100", "100.0") and not params.get("budget_inr") and not params.get("shock") and not params.get("price")
+
+
+class _NotOK(Exception):
+    pass
+
+
+def _ok(res):
+    code, out = res
+    if code != 200:
+        raise _NotOK(res)
+    return out
+
 # ---- day snapshots on disk: a restarted server answers the radar and the world map at once ----
 # Both are deterministic for a (day, week, set of searched places), so the first answer of the day is written to
 # $STOCKSHOCK_CACHE (default backend/var/cache, or the temp dir where the app folder is read-only, as on Vercel)
@@ -45,10 +100,11 @@ def _snapdir() -> str | None:
 _SNAP = _snapdir()
 
 
-def _snap(name: str, key: tuple, fn):
+def _snap(name: str, key: tuple, fn, period: str | None = None):
+    """period: what the answer is valid for (a day, or the planning week); old files are removed after 8 days."""
     if not _SNAP:
         return fn()
-    day = _time.strftime("%Y-%m-%d")
+    day = period or _time.strftime("%Y-%m-%d")
     path = _os.path.join(_SNAP, f"{day}-{name}-{_hl.sha1(repr(key).encode()).hexdigest()[:16]}.json")
     try:
         with open(path, encoding="utf-8") as f:
@@ -61,12 +117,14 @@ def _snap(name: str, key: tuple, fn):
         with open(tmp, "wb") as f:
             f.write(dumps(val))
         _os.replace(tmp, path)
+        now = _time.time()
         for old in _os.listdir(_SNAP):
-            if old.endswith(".json") and not old.startswith(day):
-                try:
-                    _os.remove(_os.path.join(_SNAP, old))
-                except OSError:
-                    pass
+            fp = _os.path.join(_SNAP, old)
+            try:
+                if old.endswith((".json", ".tmp")) and now - _os.path.getmtime(fp) > 8 * 86400:
+                    _os.remove(fp)
+            except OSError:
+                pass
     except (OSError, TypeError, ValueError):
         pass
     return val
@@ -173,9 +231,10 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
         if route == "catalog":           # same day + same searched places = same answer, so a restart serves it from disk
             from . import atlas
             import datetime as _dt
-            ck = (_dt.date.today().isoformat(), atlas.version())
+            wk = str(service._start(None).date())
+            ck = (_dt.date.today().isoformat(), wk, atlas.version())
             if ck not in _CATALOG:
-                _CATALOG.clear(); _CATALOG[ck] = _snap("catalog", ck, service.catalog)
+                _CATALOG.clear(); _CATALOG[ck] = _snap("catalog", ck[1:], service.catalog, period=wk)
             return 200, _CATALOG[ck]
         if route == "search":
             from .world import world
@@ -198,6 +257,24 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
             from .world import world
             w = world()
             return 200, w.profile(w.get(params.get("id", "")), params.get("hub"))
+        if route in _MEMO_ROUTES and not params.get("custom"):
+            mk = _memo_key(route, params)
+            hit = _MEMO.get(mk)
+            if hit is not None:
+                _MEMO.move_to_end(mk)
+                return 200, hit
+            calc = lambda: handle("_" + route, params)
+            try:
+                code, out = (200, _snap(route, mk, lambda: _ok(calc()), period=mk[1])) if _plain(route, params) else calc()
+            except _NotOK as e:
+                code, out = e.args[0]
+            if code == 200:
+                _MEMO[mk] = out
+                if len(_MEMO) > 256:
+                    _MEMO.popitem(last=False)
+            return code, out
+        if route.startswith("_") and route[1:] in _MEMO_ROUTES:
+            route = route[1:]
         if route == "plan":
             with _LOCK:
                 return 200, service.plan(_dest(params), start=params.get("start") or None,
@@ -214,10 +291,17 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
         if route == "warm":
             ids = _ids(params)
             if not ids:                      # what the command centre shows first goes first, then the forecasts
+                from .world import world
+                world()                      # the 171k-city search table (from its pickle when there is one)
                 handle("catalog", {})        # also loads the 171k-city table that search uses
                 handle("radar", {})          # the Overview's alerts and the Radar tab
                 handle("atlas", {})          # the Overview's world map
                 handle("radar", {"limit": 8})   # the landing's and Overview's short list
+                handle("radar", {"weeks": "8", "limit": "30"})   # the Radar and Portfolio tabs' list
+                handle("portfolio", dict(DEFAULT_PORTFOLIO))
+                for p in DEFAULT_PLANS:          # each module's first screen, exactly as the console asks for it
+                    for r in ("plan", "replay", "frontier"):
+                        handle(r, dict(p))
             out = service.warm(_resolve_many(ids) if ids else None, weeks=_num(params.get("weeks"), 8, int))
             return 200, out
         if route == "radar":
@@ -231,7 +315,7 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
                     with _LOCK:
                         return service.radar(dests, start=params.get("start") or None, weeks=key[2],
                                              kinds=_kinds(params), limit=key[4])
-                _RADAR[key] = calc() if ids else _snap("radar", key, calc)
+                _RADAR[key] = calc() if ids else _snap("radar", key, calc, period=key[1])   # valid for its planning week
                 if len(_RADAR) > 64:
                     _RADAR.pop(next(iter(_RADAR)))
             return 200, _RADAR[key]

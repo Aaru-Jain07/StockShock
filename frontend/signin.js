@@ -38,7 +38,7 @@ if (FINE) {
   document.addEventListener("pointerleave", () => r.classList.remove("on")); document.addEventListener("pointerenter", () => r.classList.add("on"));
   (function loop() { c.x += (P.x - c.x) * 0.22; c.y += (P.y - c.y) * 0.22; r.style.transform = `translate(${c.x}px, ${c.y}px)`; xy.textContent = `X ${String(Math.round(P.x)).padStart(4, "0")} · Y ${String(Math.round(P.y)).padStart(4, "0")}`; requestAnimationFrame(loop); })();
   document.addEventListener("pointerover", (e) => r.classList.toggle("hot", !!e.target.closest("a, button, input, select, label")));
-  if (!REDUCED) addEventListener("pointermove", () => $$(".mag").forEach((b) => { const q = b.getBoundingClientRect(), dx = P.x - (q.left + q.width / 2), dy = P.y - (q.top + q.height / 2); b.style.translate = Math.hypot(dx, dy) < 95 + q.width / 4 ? `${(dx * 0.22).toFixed(1)}px ${(dy * 0.22).toFixed(1)}px` : ""; }), { passive: true });
+  if (!REDUCED) addEventListener("pointermove", () => $$(".mag:not(.hbtn)").forEach((b) => { const q = b.getBoundingClientRect(), dx = P.x - (q.left + q.width / 2), dy = P.y - (q.top + q.height / 2); b.style.translate = Math.hypot(dx, dy) < 95 + q.width / 4 ? `${(dx * 0.22).toFixed(1)}px ${(dy * 0.22).toFixed(1)}px` : ""; }), { passive: true });
 } else document.body.classList.remove("has-cur");
 const GL = "0123456789ABCDEF#$%";
 function decode(el) {

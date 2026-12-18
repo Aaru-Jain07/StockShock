@@ -8,7 +8,7 @@ const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FINE = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const LITE = (navigator.hardwareConcurrency || 8) <= 4;
 // v17: the scroll-driven 3D film and the lit wire are back by default. They load after the first paint (the hero and the
-// photo ring show first), cap themselves at 30 fps on slow machines and pause when the tab is hidden.
+// photo tour show first), cap themselves at 30 fps on slow machines and pause when the tab is hidden.
 // ?lite=1, "reduce motion" or a data-saver connection keep the light gradient page with nothing rendering per frame.
 const FILM = !/[?&]lite=1/.test(location.search) && !REDUCED && !(navigator.connection && navigator.connection.saveData);
 const idle = (ms) => new Promise((res) => { const go = () => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: ms }) : setTimeout(res, 60)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); });
@@ -156,7 +156,7 @@ function magnets() {
   /* rects are measured once per scroll/resize (in page coords), never inside pointermove, so moving the mouse
      causes zero layout reads; work is batched into a single rAF */
   let items = [], dirty = true, queued = false;
-  const measure = () => { items = $$("#landing .mag, .vbot .mag").map((el) => { const fixed = !!el.closest(".lnav, .vbot, .dock"); const t = el.style.transform; el.style.transform = ""; const b = el.getBoundingClientRect(); el.style.transform = t;
+  const measure = () => { items = $$("#landing .mag:not(.hbtn):not(.jbtn), .vbot .mag").map((el) => { const fixed = !!el.closest(".lnav, .vbot, .dock"); const t = el.style.transform; el.style.transform = ""; const b = el.getBoundingClientRect(); el.style.transform = t;
     return { el, fixed, x: b.left + b.width / 2 + (fixed ? 0 : scrollX), y: b.top + b.height / 2 + (fixed ? 0 : scrollY), reach: 95 + Math.max(b.width, b.height) / 2, pull: el.classList.contains("mod") ? 0.1 : 0.22, on: false }; }); dirty = false; };
   const run = () => {
     queued = false; if (dirty) measure();
@@ -886,7 +886,7 @@ async function film3d(THREE) {
     [[2.6, 1.2, 7.4], [2.6, 0.1, 0]],
     [[P2.x - 2.6, 1.3, P2.z + 7.6], [P2.x - 2.6, 1.05, P2.z]],
     [[P3.x + 2.0, 0.5, P3.z + 8.8], [P3.x + 2.0, 0.1, P3.z]],
-    [[P4.x - 2.6, 0.5, P4.z + 7.8], [P4.x - 2.6, 0.25, P4.z]],
+    [[P4.x + 2.4, 0.5, P4.z + 7.8], [P4.x + 2.4, 0.25, P4.z]],   // v18: the frontier sits LEFT of the How-it-works text (it was hidden under it)
     [[0, 0.9, 8.6], [0, -0.4, 0]],
     [[16, 16, 26], [15, -2, -11]],
   ].map(([p, l]) => [new THREE.Vector3(...p), new THREE.Vector3(...l)]);

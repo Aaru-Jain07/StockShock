@@ -56,6 +56,15 @@ flowchart LR
   G --> X[Open-Meteo · FX<br/>Twilio · SMTP · webhook]
 ```
 
+## 🛠 v18 · real buttons, a new ad, a command centre that scrolls, and no slow first load
+
+- **New plan asks first.** It opens a chooser (flight seats, hotel rooms, experiences and transfers, several places on one budget, or find where to buy); keys 1 to 5 pick, Esc closes, and the right planner opens with its search box focused.
+- **The command centre scrolls as one page.** The work area is no longer a fixed box: it goes up with the page, while the top bar stays on top and the places list and Volt stay beside it. The top bar folds its labels into icons before the search box gets squeezed, and the engine time and clock never wrap.
+- **The "engine · 5417 ms" reading is gone.** The boot loads the default plans quietly in the background, so their time no longer shows as the engine's. The engine also remembers every plan, replay, frontier, portfolio and what-if it has worked out (by place, week and settings), saves the default ones, the radar and the catalog to disk for the week, and loads the 171,567-city atlas from a saved copy (0.27 s instead of 2.9 s). After the start-up warm-up every one of these answers in a few milliseconds.
+- **Buttons look like product buttons**: rounded, sentence case, a lit yellow primary and a quiet secondary, real hover, pressed and focus states. No dashed borders, offset shadows, shimmer or buttons drifting towards the mouse.
+- **The ad is a lens tour now**, not a photo ring: each photo fills the screen while the camera drifts over it, and the next one opens through a glowing aperture (or a sideways wipe), on the beat. The page shows no photo names, credits or links; the licences are in `PHOTO_CREDITS.md`.
+- **How it works (act 03)**: the camera now frames the efficient frontier to the left of the text, where it used to sit underneath it.
+
 ## 🎥 v17 · the 3D scroll film is back, lighter, and the command centre answers in under a second
 
 - **The landing's scroll-driven 3D film and the lit wire are back by default.** Three.js now loads after the first paint (the hero and the photo ring show first), the shaders compile while the ad still covers the screen, the noise backdrop runs 3 layers instead of 4 at half resolution, and on a slow machine the film settles at a steady 30 fps instead of a ragged 40. It pauses when the tab is hidden. `?lite=1`, *reduce motion* or a data-saver connection keep the light gradient page with nothing rendering per frame.
@@ -107,7 +116,7 @@ The top of the landing is a **15-second ad** built with the `camera-tour` skill,
 - **Plays once per tab.** Any click, key or scroll skips it; reopen with `?ad=1`. Afterwards the photos keep cycling behind the hero, each tagged with a live radar caption for that city.
 - **No lag on scroll:** the 3D film is compiled and drawn once while the ad covers the screen, so revealing it has no hitch. The reel freezes the moment you scroll away, giving all the GPU to the film, and while the reel fully covers the screen the film doesn't render at all. Measured on software rendering: **~52 fps during the ad**.
 - **Safety:** at most one flash per second (WCAG 2.3.1). With reduced motion turned on in the device settings there's no ad and no flash, just the hero over slow crossfades.
-- **Offline:** `python others/fetch_reel_photos.py` saves all 13 photos and a `CREDITS.md`. Every photo is credited on screen with its licence and a link to its Commons page.
+- **Offline:** `python others/fetch_reel_photos.py` saves all 13 photos and a `CREDITS.md`. Every photo is credited in `PHOTO_CREDITS.md` (from v18 the page shows no photo names or links).
 
 <p align="center"><img src="docs/screens/ad-endcard.jpg" width="70%" alt="The ad's end card"></p>
 
