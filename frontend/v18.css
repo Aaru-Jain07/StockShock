@@ -227,3 +227,6 @@ body.show-keys .console.shell2 { height: auto; padding-bottom: 30px; }
   .rt-blk + .rt-blk { margin-left: 10px; } .rt-blk + .rt-blk::before { left: -11px; width: 10px; }
 }
 @media (max-height: 640px) { .reel-tour { top: 60%; } .rt-body { min-height: 230px; } .rt-bars { height: 110px; } }
+
+/* v22: the planner forms scroll with the page instead of staying pinned over the chart and the buy plan */
+.shell2 .mission { position: relative; top: auto; z-index: 1; }
