@@ -191,9 +191,11 @@
   async function loadLive(again) {
     again = again === true;
     $("#lvCity").textContent = live.sel.name; $("#lvSrc").textContent = "…";
-    const wx = $("#lvWx"); wx.textContent = ""; $("#lvFx").textContent = "";
+    const wx = $("#lvWx"); const tok = (live.tok = (live.tok || 0) + 1);
     try {
       const d = await getJSON(`${API}/live?lat=${live.sel.lat}&lon=${live.sel.lon}&cc=${live.sel.cc || ""}${live.sel.city ? "&city=" + encodeURIComponent(live.sel.city) : ""}`);
+      if (tok !== live.tok) return;              // a newer load started while this one waited: let it draw, so nothing shows twice
+      wx.textContent = ""; $("#lvFx").textContent = "";
       const w = d.weather;
       if (w.status === "unavailable") { $("#lvSrc").textContent = "WEATHER UNAVAILABLE"; $("#lvNote").textContent = t("v.offline", { city: live.sel.name }) + ` (${w.reason})`; }
       else {
@@ -206,7 +208,7 @@
         f.status === "unavailable" ? metric("Source", "open.er-api.com", "", "no key needed", "var(--violet)") : metric("₹1", `${(f.per_inr || 0).toFixed(4)} ${f.currency}`, "", f.updated || "", "var(--violet)"));
       // a cold server or a blip on a feed: ask once more a few seconds later before settling on 'unavailable'
       if (!again && (w.status === "unavailable" || f.status === "unavailable")) { const sel = live.sel; setTimeout(() => { if (live.sel === sel) loadLive(true); }, 3500); }
-    } catch (e) { $("#lvSrc").textContent = "ENGINE OFFLINE"; if (!again) { const sel = live.sel; setTimeout(() => { if (live.sel === sel) loadLive(true); }, 3500); } }
+    } catch (e) { if (tok !== live.tok) return; wx.textContent = ""; $("#lvFx").textContent = ""; $("#lvSrc").textContent = "ENGINE OFFLINE"; if (!again) { const sel = live.sel; setTimeout(() => { if (live.sel === sel) loadLive(true); }, 3500); } }
     loadOutbox();
   }
   async function loadOutbox() {
