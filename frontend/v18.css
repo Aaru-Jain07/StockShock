@@ -256,3 +256,7 @@ body.in-console .no3d { left: 14px; bottom: 3px; z-index: 26; padding: 2px 8px; 
 @media (max-width: 1180px) { .v9 #ldKpis { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
 /* the outbox status badge fits its column ("no keys" instead of the raw skipped_no_keys code) */
 #lvOut .st { white-space: nowrap; }
+/* v18.4: the outbox's six columns fit its half-width card (the Tries column was cut off) */
+.v9 table:has(#lvOut) { font-size: 11px; }
+.v9 table:has(#lvOut) th { letter-spacing: .06em; padding: 8px 4px; }
+.v9 #lvOut td { padding: 8px 4px; }

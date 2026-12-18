@@ -215,7 +215,7 @@
       const sig = JSON.stringify([s.channels, s.rows.map((r) => [r.id, r.status, r.attempts])]); if (sig === live.sig) return; live.sig = sig;
       const ch = $("#lvCh"); ch.textContent = ""; Object.entries(s.channels).forEach(([k, v]) => ch.appendChild(el("span", v ? "on" : "off", `${v ? "●" : "○"} ${k}${v ? "" : " · no keys"}`)));
       const tb = $("#lvOut"); tb.textContent = "";
-      s.rows.forEach((r) => { const tr = el("tr"); const td = el("td"); td.appendChild(el("span", "st " + r.status, r.status === "skipped_no_keys" ? "no keys" : r.status.replace(/_/g, " "))); tr.append(el("td", null, "#" + r.id), el("td", null, r.event), el("td", null, r.channel), el("td", null, r.target || "—"), td, el("td", "r", String(r.attempts))); tr.title = r.last_error || r.text || ""; tb.appendChild(tr); });
+      s.rows.forEach((r) => { const tr = el("tr"); const td = el("td"); td.appendChild(el("span", "st " + r.status, r.status === "skipped_no_keys" ? "no keys" : r.status.replace(/_/g, " "))); tr.append(el("td", null, "#" + r.id), el("td", null, String(r.event).replace(/\./g, ".\u200b")), el("td", null, r.channel), el("td", null, r.target || "—"), td, el("td", "r", String(r.attempts))); tr.title = r.last_error || r.text || ""; tb.appendChild(tr); });
       if (!s.rows.length) { const tr = el("tr"); const td = el("td", null, "Outbox empty. Send a test alert."); td.colSpan = 6; tr.appendChild(td); tb.appendChild(tr); }
     } catch (e) { /* backend offline: keep last view */ }
   }
