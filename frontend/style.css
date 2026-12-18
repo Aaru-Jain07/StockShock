@@ -144,12 +144,14 @@ input[type="range"] { width: 100%; accent-color: var(--volt); }
 /* suggestions */
 .suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 40; background: #120f24; border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .9); display: none; max-height: 360px; overflow-y: auto; }
 .suggest.open { display: block; animation: drop .2s var(--ease); }
+.suggest.sug-up { top: auto; bottom: calc(100% + 6px); }
+.lab-city { position: relative; }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
 .sug { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 9px 13px; background: none; border: 0; border-bottom: 1px solid rgba(38, 32, 67, .7); color: var(--fg); cursor: pointer; font: inherit; }
-.sug:hover, .sug.act { background: rgba(157, 123, 255, .15); }
+.sug:hover, .sug.is-hi { background: rgba(157, 123, 255, .15); }
 .sug .fl { font-size: 19px; } .sug b { display: block; font-size: 14.5px; } .sug small { color: var(--muted); font-size: 12px; }
 .sug .apt { font: 700 12px var(--mono); color: var(--cyan); text-align: right; } .sug .apt em { display: block; font-style: normal; color: var(--muted); font-weight: 500; }
-.sug .feat { color: var(--volt); font: 900 9.5px var(--body); letter-spacing: .12em; text-transform: uppercase; margin-left: 6px; }
+.sug .sug-feat { color: var(--volt); font: 900 9.5px var(--body); letter-spacing: .12em; text-transform: uppercase; margin-left: 6px; }
 
 /* context */
 .ctx-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
@@ -336,7 +338,7 @@ body:not(.on-landing) { background:
   linear-gradient(90deg, rgba(157, 123, 255, .045) 1px, transparent 1px) 0 0 / 48px 48px,
   radial-gradient(1100px 700px at 85% -10%, #1d1440, transparent 60%), radial-gradient(900px 600px at -10% 40%, #10223a, transparent 55%), #07060f; }
 .title, .card-head h4, .ctx h3, .kpi .v, .launch b, .rk h5, .rk .row b, .route .big, .replay .big, .fact b { font-weight: 600; letter-spacing: -.025em; }
-.eyebrow, .pick label, .ctrl label, .ctrl .lab, .kpi .k, .fact span, .sug .feat, .orders th, .rail nav a em, .crumbs .muted { font-family: var(--mono) !important; font-weight: 500 !important; letter-spacing: .14em; text-transform: uppercase; }
+.eyebrow, .pick label, .ctrl label, .ctrl .lab, .kpi .k, .fact span, .sug .sug-feat, .orders th, .rail nav a em, .crumbs .muted { font-family: var(--mono) !important; font-weight: 500 !important; letter-spacing: .14em; text-transform: uppercase; }
 .eyebrow::before { content: "// "; color: var(--muted); }
 .rail nav a em { font-size: 9px; letter-spacing: .1em; }
 .crumbs { font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; } .crumbs b { font-family: var(--mono); font-weight: 600; color: var(--volt); }

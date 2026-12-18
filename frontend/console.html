@@ -11,10 +11,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <!-- the script font for the chosen language (Noto) is added by i18n.js only when that language is picked -->
-<link rel="stylesheet" href="style.css?v=15">
-<link rel="stylesheet" href="landing.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="landing.css?v=16">
 <link rel="stylesheet" href="polish.css?v=15">
-<link rel="stylesheet" href="v9.css?v=15">
+<link rel="stylesheet" href="v9.css?v=16">
 <link rel="stylesheet" href="shell.css?v=16">
 <link rel="stylesheet" href="v18.css?v=27">
 <link rel="manifest" href="manifest.webmanifest">
@@ -270,7 +270,7 @@
       <div class="ov-head"><div><p class="eyebrow" data-i18n="lab.k">STRESS LAB</p><h2 class="title" data-i18n="lab.h">Shock the plan.</h2></div></div>
       <div class="card">
         <div class="lab-ctrl">
-          <div class="sl"><label>CITY · <span id="labWhere">Goa</span></label><div class="lab-city"><input id="labCity" type="search" autocomplete="off" placeholder="Goa, Dubai, Cape Town…" value="Goa"><div class="seg" id="labKind"><button type="button" data-v="hotel" aria-checked="true">🏨</button><button type="button" data-v="flight">✈</button><button type="button" data-v="activity,transfer">🎟</button></div></div><div class="suggest" id="labSug" hidden></div></div>
+          <div class="sl"><label>CITY · <span id="labWhere">Goa</span></label><div class="lab-city"><input id="labCity" type="search" autocomplete="off" placeholder="Goa, Dubai, Cape Town…" value="Goa"><div class="seg" id="labKind"><button type="button" data-v="hotel" aria-checked="true">🏨</button><button type="button" data-v="flight">✈</button><button type="button" data-v="activity,transfer">🎟</button></div><div class="suggest" id="labSug"></div></div></div>
           <div class="sl"><label><span data-i18n="lab.shock">Demand shock</span><b id="labShockV">0%</b></label><input id="labShock" type="range" min="-50" max="50" step="5" value="0"></div>
           <div class="sl"><label><span data-i18n="lab.price">Our price move</span><b id="labPriceV">0%</b></label><input id="labPrice" type="range" min="-20" max="20" step="5" value="0"></div>
           <div class="seg" id="labRisk"><button type="button" data-v="careful">CAREFUL</button><button type="button" data-v="balanced" aria-checked="true">BALANCED</button><button type="button" data-v="bold">BOLD</button></div>
@@ -308,7 +308,7 @@
     <section class="view v9" data-view="live" aria-label="Live and alerts">
       <div class="ov-head"><div><p class="eyebrow" data-i18n="lv.k">LIVE WORLD</p><h2 class="title" data-i18n="lv.h">Real weather, real FX, real alerts.</h2></div></div>
       <div class="card"><div class="card-head"><h4>🛰 <span id="lvCity">—</span></h4><span class="muted small" id="lvSrc">—</span></div>
-        <div class="lab-city" style="margin-bottom:12px"><input id="lvSearch" type="search" autocomplete="off" placeholder="Search any city…"></div><div class="suggest" id="lvSug" hidden></div>
+        <div class="lab-city" style="margin-bottom:12px"><input id="lvSearch" type="search" autocomplete="off" placeholder="Search any city…"><div class="suggest" id="lvSug"></div></div>
         <div class="wx" id="lvWx"></div><p class="note" id="lvNote"></p>
         <div class="metric-grid" id="lvFx" style="margin-top:12px"></div></div>
       <div class="two">
@@ -333,11 +333,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="console-sound.js?v=15"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 <script src="polish.js?v=17"></script>
 <script src="volt.js?v=16"></script>
-<script src="console-v9.js?v=20"></script>
-<script src="ovmap.js?v=17"></script>
+<script src="console-v9.js?v=21"></script>
+<script src="ovmap.js?v=18"></script>
 <script src="tour.js?v=18"></script>
 <script src="shell.js?v=18"></script>
 <script src="sw-register.js?v=16" defer></script>

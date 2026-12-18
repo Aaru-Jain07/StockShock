@@ -272,6 +272,15 @@
 
   // ---------- search box (cities + airports) ----------
   const rememberPlace = (r) => { if (r && /^w\d+$/.test(String(r.id || r.city || ""))) fetch(((window.STOCKSHOCK_API || "") + "/api/atlas/add"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id || r.city }) }).catch(() => {}); };   // a place you pick anywhere joins the opportunity map
+  // every city list opens right under its box, best match first, and never past the bottom of the screen
+  function fitSug(box, input) {
+    if (!box.classList.contains("open")) return;
+    const r = (input || box.parentElement).getBoundingClientRect(), below = innerHeight - r.bottom - 12, above = r.top - 70;
+    const up = below < 200 && above > below;
+    box.classList.toggle("sug-up", up);
+    box.style.maxHeight = Math.max(150, Math.min(360, up ? above : below)) + "px";
+  }
+  window.SS_FITSUG = fitSug;
   function bindSearch(input, box, onPick, { airportsFirst = false } = {}) {
     let items = [], act = -1, timer, seq = 0;
     const local = (q) => {
@@ -281,8 +290,10 @@
       return [...feat, ...top];
     };
     const draw = () => {
-      box.innerHTML = items.map((r, i) => `<button class="sug${i === act ? " act" : ""}" type="button" role="option" data-i="${i}"><span class="fl">${flag(r.cc)}</span><span><b>${esc(r.name)}${r.featured ? '<span class="feat">featured</span>' : ""}</b><small>${esc([r.region, r.country].filter(Boolean).join(" · ") || (r.population ? fmtPop(r.population) + " people" : ""))}</small></span><span class="apt">✈ ${esc(r.airport || "")}${r.airport_km != null ? `<em>${r.airport_km} km</em>` : ""}</span></button>`).join("") || (input.value.trim().length >= 2 ? '<div class="sug"><span></span><span class="muted">No match yet…</span></div>' : "");
+      box.innerHTML = items.map((r, i) => `<button class="sug${i === act ? " is-hi" : ""}" type="button" role="option" data-i="${i}"><span class="fl">${flag(r.cc)}</span><span><b>${esc(r.name)}${r.featured ? '<span class="sug-feat">featured</span>' : ""}</b><small>${esc([r.region, r.country].filter(Boolean).join(" · ") || (r.population ? fmtPop(r.population) + " people" : ""))}</small></span><span class="apt">✈ ${esc(r.airport || "")}${r.airport_km != null ? `<em>${r.airport_km} km</em>` : ""}</span></button>`).join("") || (input.value.trim().length >= 2 ? '<div class="sug"><span></span><span class="muted">No match yet…</span></div>' : "");
       box.classList.toggle("open", !!box.innerHTML && document.activeElement === input);
+      fitSug(box, input);
+      const hiEl = box.querySelector(".is-hi"); if (hiEl) { const t = hiEl.offsetTop, b = t + hiEl.offsetHeight; if (t < box.scrollTop) box.scrollTop = t; else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight; } else box.scrollTop = 0;
     };
     const run = async () => {
       const q = input.value, my = ++seq;

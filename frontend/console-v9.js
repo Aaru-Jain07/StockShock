@@ -34,13 +34,34 @@
 
   /* ------------------------------------------------------------ city search box (shared by Lab and Live) */
   const rememberPlace = (r) => { if (r && /^w\d+$/.test(String(r.id || r.city || ""))) fetch(((window.STOCKSHOCK_API || "") + "/api/atlas/add"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id || r.city }) }).catch(() => {}); };   // a place you pick anywhere joins the opportunity map
+  const flagOf = (cc) => (cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "📍");
   function citySearch(input, box, onPick) {
     const pickIt = onPick; onPick = (r) => { rememberPlace(r); pickIt(r); };
-    let tm, items = [];
-    const show = () => { box.textContent = ""; box.hidden = !items.length; items.forEach((r, i) => { const b = el("button", "sug-i"); b.type = "button"; b.append(el("b", null, r.name), el("span", null, ` ${r.region || ""} ${r.country || ""} ${r.airport ? "· " + r.airport : ""}`)); b.addEventListener("pointerdown", (e) => { e.preventDefault(); input.value = r.name; items = []; show(); onPick(r); }); box.appendChild(b); void i; }); };
-    input.addEventListener("input", () => { clearTimeout(tm); const q = input.value.trim(); if (q.length < 2) { items = []; show(); return; } tm = setTimeout(() => getJSON(`${API}/search?q=${encodeURIComponent(q)}&limit=6`).then((r) => { items = r.results || []; show(); }).catch(() => {}), 160); });
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && items[0]) { e.preventDefault(); input.value = items[0].name; onPick(items[0]); items = []; show(); } if (e.key === "Escape") { items = []; show(); } });
-    input.addEventListener("blur", () => setTimeout(() => { items = []; show(); }, 120));
+    box.hidden = false; box.setAttribute("role", "listbox");
+    let tm, items = [], hi = -1, seq = 0;
+    const show = () => {
+      box.textContent = "";
+      items.forEach((r, i) => {
+        const b = el("button", "sug" + (i === hi ? " is-hi" : "")); b.type = "button"; b.setAttribute("role", "option");
+        const mid = el("span"), nm = el("b", null, r.name); if (r.featured) nm.append(el("span", "sug-feat", "featured"));
+        mid.append(nm, el("small", null, [r.region, r.country].filter(Boolean).join(" · ")));
+        b.append(el("span", "fl", flagOf(r.cc)), mid, el("span", "apt", r.airport ? "✈ " + r.airport : ""));
+        b.addEventListener("pointerdown", (e) => { e.preventDefault(); input.value = r.name; items = []; show(); onPick(r); });
+        box.appendChild(b);
+      });
+      box.classList.toggle("open", items.length > 0 && document.activeElement === input);
+      if (window.SS_FITSUG) window.SS_FITSUG(box, input);
+      const h = box.querySelector(".is-hi"); if (h) { const t = h.offsetTop, bt = t + h.offsetHeight; if (t < box.scrollTop) box.scrollTop = t; else if (bt > box.scrollTop + box.clientHeight) box.scrollTop = bt - box.clientHeight; } else box.scrollTop = 0;
+    };
+    input.addEventListener("input", () => { clearTimeout(tm); const q = input.value.trim(); if (q.length < 2) { items = []; show(); return; } const my = ++seq; tm = setTimeout(() => getJSON(`${API}/search?q=${encodeURIComponent(q)}&limit=8`).then((r) => { if (my !== seq) return; items = r.results || []; hi = items.length ? 0 : -1; show(); }).catch(() => {}), 140); });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" && items.length) { e.preventDefault(); hi = (hi + 1) % items.length; show(); }
+      else if (e.key === "ArrowUp" && items.length) { e.preventDefault(); hi = (hi - 1 + items.length) % items.length; show(); }
+      else if (e.key === "Enter" && items.length) { e.preventDefault(); const r = items[Math.max(0, hi)]; input.value = r.name; items = []; show(); onPick(r); }
+      else if (e.key === "Escape") { items = []; show(); }
+    });
+    input.addEventListener("focus", () => { if (items.length) show(); });
+    input.addEventListener("blur", () => setTimeout(() => { box.classList.remove("open"); }, 120));
   }
   const selOf = (r) => (r.featured ? { dest: r.id, name: r.name, cc: r.cc, lat: r.lat, lon: r.lon } : { city: r.id, name: r.name, cc: r.cc, lat: r.lat, lon: r.lon });
   const whereQ = (s) => (s.city ? `city=${encodeURIComponent(s.city)}` : `dest=${encodeURIComponent(s.dest)}`);
