@@ -90,15 +90,22 @@ def _w_metno(lat, lon):
         x = by.setdefault(day, {"t": [], "p": [], "sym": {}})
         x["t"].append(ts["data"]["instant"]["details"]["air_temperature"])
         nxt = ts["data"].get("next_6_hours") or ts["data"].get("next_1_hours") or {}
-        pp = (nxt.get("details") or {}).get("probability_of_precipitation")
+        det = nxt.get("details") or {}
+        pp = det.get("probability_of_precipitation")
+        if pp is None and det.get("precipitation_amount") is not None:   # no chance given here: estimate it from the amount
+            mm = det["precipitation_amount"]
+            pp = 0 if mm <= 0 else 30 if mm < 1 else 60 if mm < 5 else 85
         if pp is not None:
             x["p"].append(pp)
         sc = (nxt.get("summary") or {}).get("symbol_code")
         if sc:
             sc = sc.split("_")[0]
             x["sym"][sc] = x["sym"].get(sc, 0) + 1
+    keys = sorted(by)
+    if len(keys) > 1 and len(by[keys[0]]["t"]) < 3:   # a sliver of today late at night says nothing useful
+        keys = keys[1:]
     days = []
-    for day in sorted(by)[:7]:
+    for day in keys[:7]:
         x = by[day]
         code, label = _sym(max(x["sym"], key=x["sym"].get) if x["sym"] else "")
         days.append({"date": day, "code": code, "label": label, "tmax": max(x["t"]), "tmin": min(x["t"]),
