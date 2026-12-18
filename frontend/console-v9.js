@@ -60,7 +60,7 @@
       else if (e.key === "Enter" && items.length) { e.preventDefault(); const r = items[Math.max(0, hi)]; input.value = r.name; items = []; show(); onPick(r); }
       else if (e.key === "Escape") { items = []; show(); }
     });
-    input.addEventListener("focus", () => { if (items.length) show(); });
+    input.addEventListener("focus", () => { if (items.length) show(); else setTimeout(() => input.select(), 0); });
     input.addEventListener("blur", () => setTimeout(() => { box.classList.remove("open"); }, 120));
   }
   const selOf = (r) => (r.featured ? { dest: r.id, name: r.name, cc: r.cc, lat: r.lat, lon: r.lon } : { city: r.id, name: r.name, cc: r.cc, lat: r.lat, lon: r.lon });
