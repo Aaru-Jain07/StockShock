@@ -20,6 +20,18 @@ _CATALOG: dict = {}
 from collections import OrderedDict as _OD
 _MEMO: "_OD[tuple, dict]" = _OD()
 # the console's opening question in each module (app.js: state.m defaults + params())
+def _trim():
+    """v23: after the start-up warm-up, hand the scratch memory of the forecasts back to the system. Render's free
+    instance has 512 MB, and the warm-up's temporary arrays otherwise stay counted against it."""
+    import gc
+    gc.collect()
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:  # noqa: BLE001  (not glibc: nothing to trim)
+        pass
+
+
 DEFAULT_PLANS = ({"weeks": "8", "budget": "100", "risk": "balanced", "kinds": "flight", "dest": "dubai", "origin": "DEL"},
                  {"weeks": "8", "budget": "100", "risk": "balanced", "kinds": "hotel", "dest": "dubai"},
                  {"weeks": "8", "budget": "100", "risk": "balanced", "kinds": "activity,transfer", "dest": "goa"})
@@ -303,6 +315,7 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
                     for r in ("plan", "replay", "frontier"):
                         handle(r, dict(p))
             out = service.warm(_resolve_many(ids) if ids else None, weeks=_num(params.get("weeks"), 8, int))
+            _trim()
             return 200, out
         if route == "radar":
             ids = _ids(params)

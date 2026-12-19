@@ -31,7 +31,45 @@ def km(lat1, lon1, lat2, lon2) -> float:
     return 2 * 6371 * math.asin(min(1, math.sqrt(a)))
 
 
-_FIELDS = ("countries", "airports", "iata", "cities", "index", "keys", "grid")
+_FIELDS = ("countries", "airports", "iata", "cities", "keys", "ranks", "ids", "grid")
+_PICKLE = "world3-"   # bump when the layout of _FIELDS changes
+
+
+class _Rows:
+    """v23: the 171k cities as columns (compact arrays, repeated strings shared) instead of 171k tuples.
+    Row i still reads as the same 11-field tuple, but the table takes about a third of the memory, which keeps
+    the server well inside a 512 MB free instance."""
+    __slots__ = ("n", "a1", "cc", "lat", "lon", "pop", "tier", "cap", "ai", "akm", "ckm")
+
+    def __init__(self):
+        from array import array
+        self.n, self.a1, self.cc = [], [], []
+        self.lat, self.lon = array("d"), array("d")
+        self.pop = array("q")
+        self.tier, self.cap, self.ai, self.akm, self.ckm = (array("i") for _ in range(5))
+
+    def append(self, row):
+        n, a1, cc, lat, lon, pop, tier, cap, ai, akm, ckm = row
+        self.n.append(n); self.a1.append(a1); self.cc.append(cc)
+        self.lat.append(lat); self.lon.append(lon); self.pop.append(pop)
+        self.tier.append(tier); self.cap.append(cap); self.ai.append(ai); self.akm.append(akm); self.ckm.append(ckm)
+
+    def __len__(self):
+        return len(self.n)
+
+    def __getitem__(self, i):
+        return (self.n[i], self.a1[i], self.cc[i], self.lat[i], self.lon[i], self.pop[i], self.tier[i], self.cap[i],
+                self.ai[i], self.akm[i], self.ckm[i])
+
+    def __iter__(self):
+        return (self[i] for i in range(len(self.n)))
+
+    def __getstate__(self):
+        return tuple(getattr(self, k) for k in self.__slots__)
+
+    def __setstate__(self, st):
+        for k, v in zip(self.__slots__, st):
+            setattr(self, k, v)
 
 
 class World:
@@ -45,7 +83,7 @@ class World:
             _SNAP = None
         files = [os.path.join(GEO, f) for f in ("countries.tsv", "airports.tsv", "cities.tsv.gz")]
         sig = "-".join(f"{int(os.path.getmtime(f))}.{os.path.getsize(f)}" for f in files)
-        pk = os.path.join(_SNAP, f"world-{sig}.pickle") if _SNAP else None
+        pk = os.path.join(_SNAP, f"{_PICKLE}{sig}.pickle") if _SNAP else None
         if pk:
             try:
                 with open(pk, "rb") as f:
@@ -62,7 +100,7 @@ class World:
                     pickle.dump(tuple(getattr(self, k) for k in _FIELDS), f, protocol=pickle.HIGHEST_PROTOCOL)
                 os.replace(tmp, pk)
                 for old in os.listdir(_SNAP):
-                    if old.startswith("world-") and old.endswith(".pickle") and old != os.path.basename(pk):
+                    if old.startswith("world") and old.endswith(".pickle") and old != os.path.basename(pk):
                         os.remove(os.path.join(_SNAP, old))
             except OSError:
                 pass
@@ -79,20 +117,26 @@ class World:
                 iata, name, city, cc, lat, lon, size = ln.rstrip("\n").split("\t")
                 self.airports.append((iata, name, city, cc, float(lat), float(lon), int(size)))
         self.iata = {a[0]: i for i, a in enumerate(self.airports)}
-        self.cities = []
+        from array import array
+        self.cities = _Rows()
+        share = {}                                   # one string object per region/country code, not one per city
         with gzip.open(os.path.join(GEO, "cities.tsv.gz"), "rt", encoding="utf-8") as f:
             for ln in f:
                 n, a1, cc, lat, lon, pop, tier, cap, ai, ak, ck = ln.rstrip("\n").split("\t")
+                a1 = share.setdefault(a1, a1); cc = share.setdefault(cc, cc)
                 self.cities.append((n, a1, cc, float(lat), float(lon), int(pop), int(tier), int(cap), int(ai), int(ak), int(ck)))
-        # search index: (folded name, rank, id), sorted by name
-        def rank(c):
-            return -(c[6] * 1e9 + c[5] + c[7] * 2e5)
-        self.index = sorted((fold(c[0]), rank(c), i) for i, c in enumerate(self.cities))
-        self.keys = [k[0] for k in self.index]
+        # search index: folded names sorted, with each entry's rank and city id in parallel arrays
+        C = self.cities
+        order = sorted(range(len(C)), key=lambda i: (fold(C.n[i]), -(C.tier[i] * 1e9 + C.pop[i] + C.cap[i] * 2e5), i))
+        self.keys = [fold(C.n[i]) for i in order]
+        self.keys = [share.setdefault(k, k) for k in self.keys]
+        self.ranks = array("d", (-(C.tier[i] * 1e9 + C.pop[i] + C.cap[i] * 2e5) for i in order))
+        self.ids = array("i", order)
         # coarse grid for nearest-city lookups
-        self.grid = {}
-        for i, c in enumerate(self.cities):
-            self.grid.setdefault((int(c[3] // 2), int(c[4] // 2)), []).append(i)
+        grid = {}
+        for i in range(len(C)):
+            grid.setdefault((int(C.lat[i] // 2), int(C.lon[i] // 2)), []).append(i)
+        self.grid = {k: array("i", v) for k, v in grid.items()}
 
     # ---------- lookups ----------
     def search(self, q: str, limit: int = 12) -> list[dict]:
@@ -108,7 +152,7 @@ class World:
         out = []
         lo = bisect.bisect_left(self.keys, name)
         hi = bisect.bisect_left(self.keys, name + "￿")
-        hits = self.index[lo:hi]
+        hits = [(self.keys[j], self.ranks[j], self.ids[j]) for j in range(lo, hi)]
         if rest:
             hits = [h for h in hits if rest in fold(self.cities[h[2]][1] + " " + self.countries.get(self.cities[h[2]][2], ("",))[0] + " " + self.cities[h[2]][2])]
         hits = sorted(hits, key=lambda h: h[1] - (5e8 if h[0] == name else 0))[: limit * 3]
