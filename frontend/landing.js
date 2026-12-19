@@ -14,6 +14,7 @@ const FILM = !/[?&]lite=1/.test(location.search) && !REDUCED && !(navigator.conn
 const idle = (ms) => new Promise((res) => { const go = () => (window.requestIdleCallback ? requestIdleCallback(() => res(), { timeout: ms }) : setTimeout(res, 60)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); });
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const tt = (k, f) => { const v = window.I18N ? I18N.t(k) : ""; return v && v !== k ? v : f; };   // translated label, English if a language lacks it
 const fmt = (n) => Math.round(n).toLocaleString("en-IN");
 function inr(x, signed = false) {
   const s = x < 0 ? "−" : signed ? "+" : "", a = Math.abs(x);
@@ -54,7 +55,7 @@ const snd = {
     const wake = () => { this.woke = true; if (this.on) this.ac(); };   // audio may only start after a user gesture
     ["pointerdown", "keydown", "touchstart"].forEach((t) => addEventListener(t, wake, { passive: true }));
   },
-  paint() { const b = $("#snd"); b.textContent = `SOUND · ${this.on ? "ON" : "OFF"}`; b.setAttribute("aria-pressed", this.on); },
+  paint() { const b = $("#snd"); b.textContent = `${tt("nav.sound", "SOUND")} · ${this.on ? tt("lp.on", "ON") : tt("lp.off", "OFF")}`; b.setAttribute("aria-pressed", this.on); },
   ac() {
     if (!this.woke) return null;   // browsers only allow audio after a click or key press
     if (!this.ctx) {
@@ -224,6 +225,7 @@ function actsUI() {
   $$('#landing a[href^="#act-"]').forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); go(a.getAttribute("href")); }));
 }
 addEventListener("ss:lang", () => {
+  try { snd.paint(); if (demo.plan) demo.render(demo.plan, demo.ms || 0); } catch (e) {}
   acts.list.filter((s) => s.classList.contains("in")).forEach((s) => $$("[data-scramble]", s).forEach((el) => { delete el.dataset.done; decode(el); }));
   const a = acts.cur; const h = $("#hudAct"); if (h) h.textContent = `ACT ${String(a).padStart(2, "0")} // ${actName(a)}`;
   if (FILM && typeof buildWire === "function") setTimeout(() => { try { buildWire(); } catch (e) {} }, 60);
@@ -236,6 +238,7 @@ addEventListener("resize", remeasureActs);
 if (window.ResizeObserver) new ResizeObserver(remeasureActs).observe(document.body);
 let filmQueued = false;
 const queueFilm = () => { if (!filmQueued) { filmQueued = true; requestAnimationFrame(() => { filmQueued = false; measureFilm(); }); } };
+let globeFade = "";
 function measureFilm() {
   if (!acts.list.length) return;
   const y = scrollY, H = innerHeight;
@@ -252,6 +255,8 @@ function measureFilm() {
     $("#hudAct").textContent = `ACT ${String(a).padStart(2, "0")} // ${actName(a)}`;
   }
   $("#vrail").style.transform = `scaleY(${film.p})`;
+  const gf = clamp((y - H * 0.3) / (H * 0.55), 0, 1), gs = gf.toFixed(3);   // no globe behind the hero photos: it fades in as you scroll past them
+  if (gs !== globeFade) { globeFade = gs; $$(".gl").forEach((c) => (c.style.opacity = gs)); }
   $("#hudScroll").textContent = `SCROLL ${String(Math.round(film.p * 100)).padStart(3, "0")}`;
 }
 addEventListener("scroll", queueFilm, { passive: true }); addEventListener("resize", queueFilm);
@@ -399,12 +404,14 @@ function ticker() {
   const box = $("#tkIn");
   const fill = (items) => { const html = items.map((t) => `<span><i></i>${esc(t)}</span>`).join(""); box.innerHTML = html + html; box.classList.add("run"); };
   const live = (d) => fill((d.alerts.length ? d.alerts.map((a) => a.text) : d.rows.slice(0, 8).map((r) => `${r.dest} · ${r.product} · score ${r.score} · ${r.why.join(", ")}`)).slice(0, 10));
-  const FACTS = ["171,567 cities searchable", "60 futures tested per plan line", "HiGHS solver · worst-5% cap"];
+  const FACTS = () => [tt("lp.f1", "1,71,567 cities searchable"), tt("lp.f2", "60 futures tested per plan line"), tt("lp.f3", "HiGHS solver · worst-5% cap")];
+  let shown = null;   // what the ticker shows, so a language switch can say it again in the new language
+  addEventListener("ss:lang", () => { if (shown) shown(); });
   // while the engine wakes up the ticker says so, instead of claiming the radar is offline
-  bus.addEventListener("radar-retry", () => { if (!box.classList.contains("live")) fill(["Engine waking up · scanning every destination, live opportunities in a moment", ...FACTS]); }, { once: true });
-  const later = () => setTimeout(() => getJSON(API + "/radar?limit=25", 30000).then((d) => { DATA.radar = d; box.classList.add("live"); live(d); }, later), 60000);
-  LOAD.radar.then(() => { box.classList.add("live"); live(DATA.radar); },
-    () => { fill(["Live radar unavailable right now · trying again every minute", ...FACTS]); later(); });
+  bus.addEventListener("radar-retry", () => { if (!box.classList.contains("live")) (shown = () => fill([tt("lp.wake", "Engine waking up · scanning every destination, live opportunities in a moment"), ...FACTS()]))(); }, { once: true });
+  const later = () => setTimeout(() => getJSON(API + "/radar?limit=25", 30000).then((d) => { DATA.radar = d; box.classList.add("live"); shown = null; live(d); }, later), 60000);
+  LOAD.radar.then(() => { box.classList.add("live"); shown = null; live(DATA.radar); },
+    () => { (shown = () => fill([tt("lp.radarOff", "Live radar unavailable right now · trying again every minute"), ...FACTS()]))(); later(); });
 }
 
 /* ---------------------------------------------------------------- in-browser fallback: same method, simplified, clearly labelled */
@@ -449,7 +456,7 @@ const demo = {
     this.ran = true;
     const out = $("#dmOut"), st = $("#dmStatus");
     out.classList.add("busy");
-    st.innerHTML = `<i class="dot busy"></i><span>FORECASTING · 60 FUTURES · SOLVING…</span>`;
+    st.innerHTML = `<i class="dot busy"></i><span>${esc(tt("lp.busy", "FORECASTING · 60 FUTURES · SOLVING…"))}</span>`;
     const p = new URLSearchParams({ kinds: this.kind, risk: this.risk, weeks: 8 });
     if (this.sel.city) p.set("city", this.sel.city); else p.set("dest", this.sel.dest);
     if (this.ctl) this.ctl.abort(); this.ctl = new AbortController();
@@ -458,12 +465,12 @@ const demo = {
       const r = await fetch(`${API}/plan?${p}`, { signal: this.ctl.signal });
       const d = await r.json();
       if (!r.ok) throw Object.assign(new Error(d.detail || d.error || "engine error"), { engine: true });
-      this.plan = d; this.render(d, Math.round(performance.now() - t0));
+      this.plan = d; this.ms = Math.round(performance.now() - t0); this.render(d, this.ms);
     } catch (e) {
       if (e.name === "AbortError") return;
-      if (e.engine && /no flight/i.test(e.message)) { st.innerHTML = `<i class="dot err"></i><span>TOO CLOSE TO FLY · TRY EXPERIENCES</span>`; out.classList.remove("busy"); return; }
+      if (e.engine && /no flight/i.test(e.message)) { st.innerHTML = `<i class="dot err"></i><span>${esc(tt("lp.close", "TOO CLOSE TO FLY · TRY EXPERIENCES"))}</span>`; out.classList.remove("busy"); return; }
       const d = simulatePlan(this.sel, this.kind.split(",")[0], this.risk);   // engine unreachable: same method, in the browser
-      this.plan = d; this.render(d, Math.round(performance.now() - t0));
+      this.plan = d; this.ms = Math.round(performance.now() - t0); this.render(d, this.ms);
     } finally { out.classList.remove("busy"); }
     const dd = this.plan && this.plan.destination;
     if (dd) bus.dispatchEvent(new CustomEvent("city", { detail: { lat: dd.lat, lon: dd.lon, name: dd.name, code: dd.airport } }));
@@ -472,23 +479,23 @@ const demo = {
   render(d, ms) {
     const k = d.kpis, s = k.stockshock, t = k.today;
     const pct = (a, b, goodUp = true) => { const v = b ? ((a - b) / Math.abs(b)) * 100 : 0; const good = goodUp ? v >= 0 : v <= 0; return `<i class="${good ? "" : "neg"}">${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(0)}%</i>`; };
-    const worst = (x) => (x <= 0 ? inr(-x) + " profit" : inr(x) + " loss");
+    const worst = (x) => (x <= 0 ? inr(-x) + " " + tt("lp.profit", "profit") : inr(x) + " " + tt("lp.loss", "loss")), TD = tt("lp.today", "TODAY");
     $("#dmKpis").innerHTML = [
-      ["EXPECTED PROFIT", inr(s.expected_profit), `TODAY ${inr(t.expected_profit)} ${pct(s.expected_profit, t.expected_profit)}`],
-      ["WORST 5% OF WEEKS", worst(s.worst5_loss), `TODAY ${worst(t.worst5_loss)}`],
-      ["CASH TIED UP", inr(s.spend), `TODAY ${inr(t.spend)} ${pct(s.spend, t.spend, false)}`],
-      ["RETURN ON SPEND", `${s.roi_pct.toFixed(0)}%`, `TODAY ${t.roi_pct.toFixed(0)}%`],
-    ].map(([a, b, c]) => `<div class="dm-k"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join("");
+      [tt("lp.k1", "EXPECTED PROFIT"), inr(s.expected_profit), `${TD} ${inr(t.expected_profit)} ${pct(s.expected_profit, t.expected_profit)}`],
+      [tt("lp.k2", "WORST 5% OF WEEKS"), worst(s.worst5_loss), `${TD} ${worst(t.worst5_loss)}`],
+      [tt("lp.k3", "CASH TIED UP"), inr(s.spend), `${TD} ${inr(t.spend)} ${pct(s.spend, t.spend, false)}`],
+      [tt("lp.k4", "RETURN ON SPEND"), `${s.roi_pct.toFixed(0)}%`, `${TD} ${t.roi_pct.toFixed(0)}%`],
+    ].map(([a, b, c]) => `<div class="dm-k"><span>${esc(a)}</span><b>${b}</b><small>${c}</small></div>`).join("");
     const prod = d.products[0];
-    $("#dmProd").textContent = `${prod.name.toUpperCase()} · RANGE vs PRE-BUY`;
+    $("#dmProd").textContent = tt("lp.rangeOf", "{p} · RANGE vs PRE-BUY").replace("{p}", prod.name.toUpperCase());
     this.chart(prod);
     $("#dmLines").innerHTML = d.products.slice(0, 4).map((p) => {
-      const w = p.weeks[0], label = { BUY: "BUY", WAIT: "LOCK+LIVE", SKIP: "LIVE ONLY" }[w.action] || w.action;
-      return `<div class="dm-line"><span class="act-b ${w.action}">${label}</span><div><b>${esc(p.name)}</b><small>${esc((w.drivers || []).slice(0, 2).join(" · ") || "steady week")}</small></div><div class="q">${w.q} <span>vs ${w.q_today}</span><small>sell ${inr(w.sell_price)}</small></div></div>`;
+      const w = p.weeks[0], label = { BUY: tt("lp.buy", "BUY"), WAIT: tt("lp.lock", "LOCK + LIVE"), SKIP: tt("lp.liveOnly", "LIVE ONLY") }[w.action] || w.action;
+      return `<div class="dm-line"><span class="act-b ${w.action}">${label}</span><div><b>${esc(p.name)}</b><small>${esc((w.drivers || []).slice(0, 2).join(" · ") || tt("lp.steady", "steady week"))}</small></div><div class="q">${w.q} <span>vs ${w.q_today}</span><small>${esc(tt("lp.sell", "sell"))} ${inr(w.sell_price)}</small></div></div>`;
     }).join("");
     const dd = d.destination;
     $("#dmStatus").innerHTML = d.simulated
-      ? `<i class="dot err"></i><span>ENGINE UNREACHABLE · OFFLINE SIMULATION IN YOUR BROWSER · ILLUSTRATIVE NUMBERS</span>`
+      ? `<i class="dot err"></i><span>${esc(tt("lp.sim", "ENGINE UNREACHABLE · OFFLINE SIMULATION IN YOUR BROWSER · ILLUSTRATIVE NUMBERS"))}</span>`
       : `<i class="dot ok"></i><span>${esc(dd.name.toUpperCase())} · ${esc(dd.airport || "")} · ${d.scenarios} FUTURES · ${d.seconds}s SERVER · ${ms} ms ROUND TRIP</span>`;
     $("#hudGeo").textContent = `${Math.abs(dd.lat).toFixed(2)}${dd.lat >= 0 ? "N" : "S"} ${Math.abs(dd.lon).toFixed(2)}${dd.lon >= 0 ? "E" : "W"} · ${dd.airport || ""}`;
     $("#dmOpen").hidden = !!d.simulated;
@@ -544,8 +551,13 @@ const demo = {
 /* ---------------------------------------------------------------- engine pill */
 function livePill() {
   const pill = $("#livePill"), txt = $("#liveTxt");
-  bus.addEventListener("health-retry", () => { if (!pill.classList.contains("on")) txt.textContent = "ENGINE WAKING UP…"; }, { once: true });
-  LOAD.health.then(() => { pill.classList.add("on"); txt.textContent = DATA.ping > 5000 ? `ENGINE ONLINE · WOKE IN ${Math.round(DATA.ping / 1000)} S` : `ENGINE ONLINE · ${DATA.ping} MS`; }, () => { pill.classList.add("bad"); txt.textContent = "ENGINE OFFLINE · DEMO SIMULATES"; });
+  let say = () => (txt.textContent = tt("lp.conn", "CONNECTING…"));
+  const set = (f) => { say = f; f(); };
+  addEventListener("ss:lang", () => say());
+  bus.addEventListener("health-retry", () => { if (!pill.classList.contains("on")) set(() => (txt.textContent = tt("lp.waking", "ENGINE WAKING UP…"))); }, { once: true });
+  LOAD.health.then(() => { pill.classList.add("on"); set(() => (txt.textContent = tt("lp.online", "ENGINE ONLINE") + " · " + (DATA.ping > 5000 ? tt("lp.woke", "WOKE IN {s} S").replace("{s}", Math.round(DATA.ping / 1000)) : `${DATA.ping} MS`))); },
+    () => { pill.classList.add("bad"); set(() => (txt.textContent = tt("lp.offline", "ENGINE OFFLINE · DEMO SIMULATES"))); });
+  say();
 }
 
 /* ---------------------------------------------------------------- UI layer: everything below runs with or without WebGL */
@@ -560,8 +572,8 @@ else document.body.classList.add("no-gl", "lite");   // a static gradient behind
 function noGL() {
   document.body.classList.add("no-gl");
   // no WebGL: the 2D film draws the same Earth (land dots, city lights, routes out of India) so the acts are never empty
-  const show = (two) => { const n = $("#no3d"); n.textContent = two ? "NO WEBGL · 2D GLOBE · EVERYTHING ELSE WORKS" : "3D UNAVAILABLE · EVERYTHING ELSE WORKS"; n.hidden = false; setTimeout(() => n.classList.add("fade"), 4000); };
-  if (window.Film2D) window.Film2D($("#gl")).then(show, () => show(false)); else show(false);
+  const show = (two) => { const n = $("#no3d"); n.textContent = two ? tt("lp.no3d", "NO WEBGL · 2D GLOBE · EVERYTHING ELSE WORKS") : tt("lp.no3dx", "3D UNAVAILABLE · EVERYTHING ELSE WORKS"); n.hidden = false; setTimeout(() => n.classList.add("fade"), 4000); };
+  if (window.Film2D) window.Film2D($("#gl")).then((two) => { globeFade = ""; measureFilm(); show(two); }, () => show(false)); else show(false);
 }
 
 async function film3d(THREE) {
@@ -591,7 +603,7 @@ async function film3d(THREE) {
   const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x07060f, 0.028);
   const cam = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 300);
   const C = { volt: new THREE.Color("#ffd21f"), pink: new THREE.Color("#ff3d81"), cyan: new THREE.Color("#2ee6f0"), violet: new THREE.Color("#9d7bff"), good: new THREE.Color("#3ee8a4") };
-  const U = { uTime: { value: 0 }, uEnergy: { value: 0 } };
+  const U = { uTime: { value: 0 }, uEnergy: { value: 0 }, uReveal: { value: 0 } };   // uReveal: how far down the page you are; city lights appear with it
 
   /* --- background: orthographic scene rendered first, then the 3D on top --- */
   const bgScene = new THREE.Scene(), bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -663,12 +675,12 @@ async function film3d(THREE) {
   const SUN = new THREE.Vector3(-0.62, 0.38, 0.68).normalize();
   const pointsMat = (size, facing = true, night = false) => new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uTime: U.uTime, uEnergy: U.uEnergy, uSize: { value: size * DPR }, uSun: { value: SUN } },
-    vertexShader: `attribute vec3 color; attribute float seed; uniform float uTime, uSize, uEnergy; uniform vec3 uSun; varying vec3 vC; varying float vA;
+    uniforms: { uTime: U.uTime, uEnergy: U.uEnergy, uReveal: U.uReveal, uSize: { value: size * DPR }, uSun: { value: SUN } },
+    vertexShader: `attribute vec3 color; attribute float seed; uniform float uTime, uSize, uEnergy, uReveal; uniform vec3 uSun; varying vec3 vC; varying float vA;
       void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vec4 mv = viewMatrix * wp; gl_Position = projectionMatrix * mv;
         vec3 n = normalize((modelMatrix * vec4(position, 0.0)).xyz);
         float face = ${facing ? "smoothstep(0.0, 0.3, dot(n, normalize(cameraPosition - wp.xyz)))" : "1.0"};
-        float nightW = ${night ? "mix(0.35, 1.35, smoothstep(0.25, -0.35, dot(n, uSun)))" : "1.0"};
+        float nightW = ${night ? "mix(0.35, 1.35, smoothstep(0.25, -0.35, dot(n, uSun))) * smoothstep(seed - 0.04, seed, uReveal)" : "1.0"};
         vA = face * nightW * (0.55 + 0.45 * sin(uTime * 1.7 + seed * 40.0)) * (1.0 + 0.8 * uEnergy); vC = color;
         gl_PointSize = uSize * (0.75 + 0.5 * fract(seed * 13.7)) * (1.0 + 0.35 * uEnergy) * (6.0 / -mv.z); }`,
     fragmentShader: `varying vec3 vC; varying float vA; void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard; gl_FragColor = vec4(vC, smoothstep(0.5, 0.0, r) * vA); }`,
@@ -747,7 +759,7 @@ async function film3d(THREE) {
   });
   const atmo = new THREE.Mesh(new THREE.SphereGeometry(RG * 1.17, 96, 64), atmoMat); scene.add(atmo);
   // city lights: brighter on the night side
-  { const pos = [], col = [], seed = []; top.slice(0, LITE ? 300 : 700).forEach((t, i) => { const v = ll(t[3], t[4], RG * 1.003); pos.push(v.x, v.y, v.z); const c = i < 80 ? C.volt : C.volt.clone().lerp(C.pink, 0.3); col.push(c.r, c.g, c.b); seed.push(Math.random()); }); globe.add(cloud(pos, col, seed, pointsMat(10, true, true))); }
+  { const pos = [], col = [], seed = []; top.slice(0, LITE ? 300 : 700).forEach((t, i) => { const v = ll(t[3], t[4], RG * 1.003); pos.push(v.x, v.y, v.z); const c = i < 80 ? C.volt : C.volt.clone().lerp(C.pink, 0.3); col.push(c.r, c.g, c.b); seed.push(0.04 + 0.96 * i / (LITE ? 300 : 700)); }); globe.add(cloud(pos, col, seed, pointsMat(10, true, true))); }
   // a tilted data ring and three satellites
   const ring = new THREE.Group(); ring.rotation.set(1.18, 0.0, 0.32); scene.add(ring);
   { const n = LITE ? 700 : 1600, pos = [], col = [], seed = []; for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, r = RG * (1.42 + Math.pow(Math.random(), 2) * 0.5); pos.push(Math.cos(a) * r, (Math.random() - 0.5) * 0.035, Math.sin(a) * r); const c = [C.volt, C.cyan, C.violet][i % 3]; col.push(c.r, c.g, c.b); seed.push(Math.random()); } ring.add(cloud(pos, col, seed, pointsMat(4.2, false))); }
@@ -941,6 +953,7 @@ async function film3d(THREE) {
     U.uTime.value = t;
     fx.shock = Math.max(0, fx.shock - dt * 1.1); fx.pulse = Math.max(0, fx.pulse - dt * 1.6);
     U.uEnergy.value = Math.max(fx.shock, fx.pulse * 0.6);
+    U.uReveal.value = clamp(film.p * 1.4, 0, 1);
     // camera
     const u = film.f / (K.length - 1), tp = camCurve.getPoint(u), tl = lookCurve.getPoint(u);
     tp.x += pointer.nx * 0.28; tp.y += pointer.ny * 0.16;
@@ -956,10 +969,10 @@ async function film3d(THREE) {
     ring.rotation.y += dt * 0.05;
     sats.forEach((s2) => { s2.a += dt * s2.sp; s2.dot.position.set(Math.cos(s2.a) * s2.r - s2.r, 0, Math.sin(s2.a) * s2.r); });
     globe.children.forEach((m) => { if (m.userData.hub) { const ph = (t * 0.8 + m.userData.o) % 1; m.scale.setScalar(1 + ph * 2.5); m.material.opacity = 1 - ph; } });
-    const n1 = Math.max(near(1), near(0) * 0.3);
+    const n1 = near(1);   // the city pulses belong to act 01, not the hero
     pulses.forEach((m) => { const ph = (t * 0.6 + m.userData.o) % 1; m.scale.setScalar(1 + ph * 3.2); m.material.opacity = (1 - ph) * 0.9 * n1; });
     beacon.visible = cityPlaced && film.f > 3.5; const bp = (t * 0.9) % 1; bRing.scale.setScalar(1 + bp * 2.2); bRing.material.opacity = 1 - bp;
-    if (shards.mesh) shards.mesh.visible = film.f < 1.6 || film.f > 5.5;
+    if (shards.mesh) shards.mesh.visible = (film.f > 0.35 && film.f < 1.6) || film.f > 5.5;
     if (pointer.x !== lastPX || pointer.y !== lastPY || drag) { lastPX = pointer.x; lastPY = pointer.y; hoverShards(); }
     // each chart appears as the camera arrives
     fc.visible = film.f > 1.25; fan.visible = film.f > 2.25; fr.visible = film.f > 3.25;

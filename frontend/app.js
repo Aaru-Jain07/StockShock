@@ -399,7 +399,8 @@
       }));
     }
   }
-  function setSel(m, r) { m.sel = r.featured ? { dest: r.id, name: r.name, cc: r.cc, airport: r.airport } : { city: r.id, name: r.name, cc: r.cc, airport: r.airport }; m.prod = 0; m.week = 0; }
+  function setSel(m, r) { m.sel = r.featured ? { dest: r.id, name: r.name, cc: r.cc, airport: r.airport } : { city: r.id, name: r.name, cc: r.cc, airport: r.airport }; m.prod = 0; m.week = 0;
+    dispatchEvent(new CustomEvent("ss:pick", { detail: { mod: state.mod, sel: m.sel, risk: m.risk } })); }   // plans.js names your Untitled plan after the place you picked
   function syncControls() {
     const m = cur();
     $$("#weeksSeg button").forEach((b) => b.setAttribute("aria-checked", +b.dataset.v === m.weeks));

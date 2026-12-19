@@ -27,7 +27,7 @@
 <script src="i18n-v14.js?v=15"></script>
 <script src="i18n-v16.js?v=16"></script>
 <script src="i18n-v18.js?v=19"></script>
-<script src="i18n-v20.js?v=1"></script>
+<script src="i18n-v20.js?v=2"></script>
 </head>
 <body class="has-reel on-landing">
 <!-- ================= LANDING · cinematic scroll film ================= -->
@@ -39,7 +39,7 @@
       <div class="boot-num"><b id="bootNum">000</b><i>%</i></div>
       <div class="boot-bar"><i id="bootBar"></i></div>
       <ol class="boot-log" id="bootLog"></ol>
-      <p class="boot-skip">CLICK OR PRESS ANY KEY TO SKIP</p>
+      <p class="boot-skip" data-i18n="lp.skip">CLICK OR PRESS ANY KEY TO SKIP</p>
     </div>
   </div>
 
@@ -150,7 +150,7 @@
         </div>
         <p class="mt-hint" data-i18n="meter.hint"></p>
       </aside>
-      <div class="ticker" id="ticker" aria-label="Live radar alerts"><span class="tk-lab">RADAR · LIVE</span><div class="tk-win"><div class="tk-in" id="tkIn"><span>Scanning every destination for opportunities…</span></div></div></div>
+      <div class="ticker" id="ticker" aria-label="Live radar alerts"><span class="tk-lab">RADAR · LIVE</span><div class="tk-win"><div class="tk-in" id="tkIn"><span data-i18n="lp.scan">Scanning every destination for opportunities…</span></div></div></div>
     </section>
 
     <!-- ACT 01 · PROBLEM -->
@@ -160,9 +160,9 @@
         <h2 data-scramble><span data-i18n="p.h"></span></h2>
         <p class="body" data-i18n="p.b"></p>
         <div class="fail-grid">
-          <div class="xcard fail"><span class="fk">FAILURE · A</span><b data-i18n="p.a"></b><small data-i18n="p.ad"></small></div>
-          <div class="xcard fail"><span class="fk">FAILURE · B</span><b data-i18n="p.bb"></b><small data-i18n="p.bd"></small></div>
-          <div class="xcard fail"><span class="fk">FAILURE · C</span><b data-i18n="p.c"></b><small data-i18n="p.cd"></small></div>
+          <div class="xcard fail"><span class="fk"><span data-i18n="lp.fail">FAILURE</span> · A</span><b data-i18n="p.a"></b><small data-i18n="p.ad"></small></div>
+          <div class="xcard fail"><span class="fk"><span data-i18n="lp.fail">FAILURE</span> · B</span><b data-i18n="p.bb"></b><small data-i18n="p.bd"></small></div>
+          <div class="xcard fail"><span class="fk"><span data-i18n="lp.fail">FAILURE</span> · C</span><b data-i18n="p.c"></b><small data-i18n="p.cd"></small></div>
         </div>
       </div>
     </section>
@@ -223,14 +223,14 @@
             </div>
             <button class="hbtn hbtn-volt mag" id="dmRun" type="button"><span data-i18n="d.run">Run engine</span><em>⚡</em></button>
           </div>
-          <div class="dm-status" id="dmStatus"><i class="dot"></i><span>READY · 8-WEEK PLAN FROM NEXT MONDAY</span></div>
+          <div class="dm-status" id="dmStatus"><i class="dot"></i><span data-i18n="lp.ready">READY · 8-WEEK PLAN FROM NEXT MONDAY</span></div>
           <div class="dm-out" id="dmOut">
             <div class="dm-kpis" id="dmKpis"></div>
             <div class="dm-grid">
-              <div class="dm-chart"><div class="dm-h"><span id="dmProd">DEMAND · LIKELY RANGE vs PRE-BUY</span><span class="dm-legend"><i class="lg band"></i>RANGE <i class="lg p50"></i>LIKELY <i class="lg q"></i>PRE-BUY <i class="lg t"></i>TODAY</span></div><svg id="dmSvg" viewBox="0 0 560 190" role="img" aria-label="Weekly demand range and pre-buy"></svg></div>
-              <div class="dm-lines"><div class="dm-h"><span>FIRST-WEEK CALLS</span></div><div id="dmLines"></div></div>
+              <div class="dm-chart"><div class="dm-h"><span id="dmProd">DEMAND · LIKELY RANGE vs PRE-BUY</span><span class="dm-legend"><i class="lg band"></i><span data-i18n="lp.lgRange">RANGE</span> <i class="lg p50"></i><span data-i18n="lp.lgLikely">LIKELY</span> <i class="lg q"></i><span data-i18n="lp.lgPre">PRE-BUY</span> <i class="lg t"></i><span data-i18n="lp.lgToday">TODAY</span></span></div><svg id="dmSvg" viewBox="0 0 560 190" role="img" aria-label="Weekly demand range and pre-buy"></svg></div>
+              <div class="dm-lines"><div class="dm-h"><span data-i18n="lp.calls">FIRST-WEEK CALLS</span></div><div id="dmLines"></div></div>
             </div>
-            <div class="dm-foot"><span class="muted" id="dmFoot">Booking history is simulated (TBO's is not public); cities, airports and distances are real.</span><button class="hbtn hbtn-ghost mag" id="dmOpen" type="button"><span data-i18n="d.open">Open full plan in command centre</span><em>→</em></button></div>
+            <div class="dm-foot"><span class="muted" id="dmFoot" data-i18n="lp.note">Booking history is simulated (TBO's is not public); cities, airports and distances are real.</span><button class="hbtn hbtn-ghost mag" id="dmOpen" type="button"><span data-i18n="d.open">Open full plan in command centre</span><em>→</em></button></div>
           </div>
         </div>
       </div>
@@ -249,12 +249,12 @@
         </div>
         <p class="caveat" data-i18n="pr.caveat"></p>
         <div class="mods">
-          <a class="xcard mod mag" href="signin.html?next=console.html%23/console/radar"><span>MODULE 01</span><b data-i18n="mod.radar">Radar</b><small data-i18n="mod.radar.d"></small></a>
-          <a class="xcard mod mag" href="signin.html?next=console.html%23/console/portfolio"><span>MODULE 02</span><b data-i18n="mod.portfolio">Portfolio</b><small data-i18n="mod.portfolio.d"></small></a>
-          <a class="xcard mod mag is-new" href="signin.html?next=console.html%23/console/lab"><span>MODULE 03 · NEW</span><b data-i18n="mod.lab">Stress lab</b><small data-i18n="mod.lab.d"></small></a>
-          <a class="xcard mod mag is-new" href="signin.html?next=console.html%23/console/ledger"><span>MODULE 04 · NEW</span><b data-i18n="mod.ledger">Ledger</b><small data-i18n="mod.ledger.d"></small></a>
-          <a class="xcard mod mag is-new" href="signin.html?next=console.html%23/console/live"><span>MODULE 05 · NEW</span><b data-i18n="mod.live">Live &amp; alerts</b><small data-i18n="mod.live.d"></small></a>
-          <a class="xcard mod mag" href="signin.html?next=console.html%23/console/orders"><span>MODULE 06</span><b data-i18n="mod.orders">Orders</b><small data-i18n="mod.orders.d"></small></a>
+          <a class="xcard mod mag" href="signin.html?next=console.html%23/console/radar"><span><span data-i18n="lp.module">MODULE</span> 01</span><b data-i18n="mod.radar">Radar</b><small data-i18n="mod.radar.d"></small></a>
+          <a class="xcard mod mag" href="signin.html?next=console.html%23/console/portfolio"><span><span data-i18n="lp.module">MODULE</span> 02</span><b data-i18n="mod.portfolio">Portfolio</b><small data-i18n="mod.portfolio.d"></small></a>
+          <a class="xcard mod mag is-new" href="signin.html?next=console.html%23/console/lab"><span><span data-i18n="lp.module">MODULE</span> 03 · <span data-i18n="f.new">NEW</span></span><b data-i18n="mod.lab">Stress lab</b><small data-i18n="mod.lab.d"></small></a>
+          <a class="xcard mod mag is-new" href="signin.html?next=console.html%23/console/ledger"><span><span data-i18n="lp.module">MODULE</span> 04 · <span data-i18n="f.new">NEW</span></span><b data-i18n="mod.ledger">Ledger</b><small data-i18n="mod.ledger.d"></small></a>
+          <a class="xcard mod mag is-new" href="signin.html?next=console.html%23/console/live"><span><span data-i18n="lp.module">MODULE</span> 05 · <span data-i18n="f.new">NEW</span></span><b data-i18n="mod.live">Live &amp; alerts</b><small data-i18n="mod.live.d"></small></a>
+          <a class="xcard mod mag" href="signin.html?next=console.html%23/console/orders"><span><span data-i18n="lp.module">MODULE</span> 06</span><b data-i18n="mod.orders">Orders</b><small data-i18n="mod.orders.d"></small></a>
         </div>
       </div>
     </section>
@@ -288,8 +288,8 @@
 <script src="lens.js?v=22" defer></script>
 <script src="meter.js?v=15" defer></script>
 <script src="volt.js?v=16" defer></script>
-<script src="film2d.js?v=24" defer></script>
-<script type="module" src="landing.js?v=24"></script>
+<script src="film2d.js?v=25" defer></script>
+<script type="module" src="landing.js?v=25"></script>
 <script src="fps.js?v=1" defer></script>
 <script src="sw-register.js?v=16" defer></script>
 </body>

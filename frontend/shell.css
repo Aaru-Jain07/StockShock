@@ -119,3 +119,13 @@ body.show-keys .console.shell2 { height: calc(100vh - 28px); }
   .shell2 .rail { top: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { .shell2 > .thread, .shell2 > .side, .side-list li.skel { transition: none; animation: none; } }
+/* v21 My plans (BriefReady-style: one Untitled plan of your own on top, two labelled sample plans below) */
+.plans { display: grid; gap: 4px; }
+.plans-list { flex: 0 0 auto; min-height: 0; max-height: 34vh; }
+.plans-list li { position: relative; }
+.plans-list li.pl-blank button span { color: var(--volt); }
+.plans-list li.pl-demo button span::before { content: "SAMPLE"; margin-right: 6px; padding: 1px 4px; border: 1px solid var(--line-2); border-radius: 3px; font: 600 9px var(--mono); letter-spacing: .1em; color: var(--muted); vertical-align: 1px; }
+.plans-list li.pl-hdr { margin: 6px 0 0; padding: 0 8px; font: 600 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.plans-list .pl-x { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--muted); font-size: 15px; cursor: pointer; opacity: 0; }
+.plans-list li:hover .pl-x, .plans-list .pl-x:focus-visible { opacity: 1; }
+.plans-list .pl-x:hover { color: var(--pink); background: rgba(255, 255, 255, .06); }

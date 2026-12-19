@@ -56,7 +56,16 @@
     const newArc = () => { const h = HUBS[(Math.random() * 3) | 0], d = top[(Math.random() * Math.min(220, top.length)) | 0]; return { a: h, b: [d[3], d[4]], t: 0, sp: 0.005 + Math.random() * 0.005 }; };
     const arcs = Array.from({ length: 12 }, () => ({ ...newArc(), t: Math.random() }));
 
+    // on the landing, the globe stays out of the hero (behind the photos) and its cities and routes appear as you scroll
+    const reveal = () => {
+      if (opts.key) return [1, 1];
+      const H = innerHeight, max = Math.max(1, document.documentElement.scrollHeight - H);
+      return [Math.min(1, Math.max(0, (scrollY - H * 0.3) / (H * 0.55))), Math.min(1, scrollY / max * 1.4)];
+    };
     function draw(now) {
+      const [fade, pg] = reveal();
+      if (fade <= 0) { if (c._drawn) { g.clearRect(0, 0, W, H); c._drawn = false; } return; }
+      c._drawn = true;
       const p = pose();
       cur = cur ? cur.map((v, j) => v + (p[j] - v) * 0.08) : p;          // glide, never jump, between acts
       const S = Math.min(W, H), R = cur[2] * S, cx = cur[0] * W + mx * 26 * dpr, cy = cur[1] * H + my * 18 * dpr, tl = tilt + my * 8;
@@ -78,10 +87,11 @@
       bands.forEach((b, i) => { g.fillStyle = `rgba(157,123,255,${0.20 + i * 0.17})`; g.fill(b); });
       // city lights
       const lp = new Path2D();
-      for (const [la, lo, pop] of lights) { const [x, y, z] = proj(la, lo, R, cx, cy, tl); if (z > 0.06) { const r = (pop > 5e6 ? 2.4 : pop > 1e6 ? 1.7 : 1.1) * dpr; lp.moveTo(x + r, y); lp.arc(x, y, r, 0, 7); } }
+      const nLights = Math.round(lights.length * pg);
+      for (let li = 0; li < nLights; li++) { const [la, lo, pop] = lights[li]; const [x, y, z] = proj(la, lo, R, cx, cy, tl); if (z > 0.06) { const r = (pop > 5e6 ? 2.4 : pop > 1e6 ? 1.7 : 1.1) * dpr; lp.moveTo(x + r, y); lp.arc(x, y, r, 0, 7); } }
       g.fillStyle = "rgba(255,210,31,.85)"; g.fill(lp);
       // route arcs out of India's hubs, with a bright travelling head
-      for (const a of arcs) {
+      for (const a of arcs.slice(0, Math.ceil(arcs.length * Math.min(1, pg * 1.2)))) {
         a.t += REDUCED ? 0 : a.sp; if (a.t > 1.3) Object.assign(a, newArc());
         const head = Math.min(a.t, 1), tail = Math.max(0, a.t - 0.35);
         g.beginPath(); let on = false, hx = null, hy = null;
