@@ -186,6 +186,11 @@ function decode(el) {
   if (REDUCED) return;
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
   while (walker.nextNode()) if (walker.currentNode.nodeValue.trim()) nodes.push({ n: walker.currentNode, t: walker.currentNode.nodeValue });
+  // v23: no per-letter scramble for Hindi, Tamil, Arabic, Japanese and the other non-Latin scripts: it breaks their joined
+  // letters and makes the browser re-shape the whole heading 45 times a second, which stuttered the scroll into each act.
+  // Latin headings keep it, with their height held so the page below never reflows while the letters change.
+  if (nodes.some((o) => /[^\u0000-\u024F\u2000-\u206F]/.test(o.t))) return;
+  const keep = el.style.minHeight; el.style.minHeight = el.getBoundingClientRect().height + "px";
   const total = nodes.reduce((a, o) => a + o.t.length, 0); let step = 0;
   const iv = setInterval(() => {
     step += 1.8; let off = 0;
@@ -194,7 +199,7 @@ function decode(el) {
       for (let i = 0; i < o.t.length; i++) { const c = o.t[i]; s += c === " " || off + i < step ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
       o.n.nodeValue = s; off += o.t.length;
     }
-    if (step >= total) { clearInterval(iv); nodes.forEach((o) => (o.n.nodeValue = o.t)); }
+    if (step >= total) { clearInterval(iv); nodes.forEach((o) => (o.n.nodeValue = o.t)); el.style.minHeight = keep; }
   }, 22);
 }
 function countUp(el) {
@@ -800,6 +805,7 @@ async function film3d(THREE) {
   });
 
   /* --- the centrepiece: today's real radar opportunities as instanced shards, hover for detail, click to plan --- */
+  const warm = { pending: false };   // v23: set when something new joins the scene (the radar shards arrive later)
   const shards = { mesh: null, rows: [], base: [], hover: -1 };
   const KIND_C = { flight: C.volt, hotel: C.cyan, activity: C.violet, transfer: C.pink };
   LOAD.radar.then(() => LOAD.cat).then(() => {
@@ -816,7 +822,7 @@ async function film3d(THREE) {
       mesh.setMatrixAt(i, o.matrix); mesh.setColorAt(i, (KIND_C[r.kind] || C.volt).clone()); shards.base.push({ p, q, h, d });
     });
     mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
-    globe.add(mesh); shards.mesh = mesh; shards.rows = rows;
+    globe.add(mesh); shards.mesh = mesh; shards.rows = rows; warm.pending = true;
   }).catch(() => {});
   const tip = $("#tip3d"), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const setShard = (i, k) => { if (i < 0 || !shards.mesh) return; const b = shards.base[i], o = new THREE.Object3D(); o.position.copy(b.p); o.quaternion.copy(b.q); o.scale.set(k, b.h * k, k); o.updateMatrix(); shards.mesh.setMatrixAt(i, o.matrix); shards.mesh.instanceMatrix.needsUpdate = true; };
@@ -939,7 +945,18 @@ async function film3d(THREE) {
   let lastPX = -1, lastPY = -1;
   /* pre-warm: compile every shader and draw one frame now, while the photo reel still covers the screen, so the
      moment you scroll and the film is revealed there is no compile hitch */
-  try { R.compile(bgScene, bgCam); R.compile(scene, cam); R.compile(blitScene, bgCam); R.autoClear = false; R.clear(); drawBg(); R.clearDepth(); R.render(scene, cam); R.autoClear = true; } catch (e) { /* first real frame will compile instead */ }
+  // v23: every object is drawn once in the warm-up, hidden ones and ones off screen included, so its shader is
+  // linked and its buffers and textures are on the GPU before you scroll. Before, the radar shards, the chart bars and
+  // the labels were first drawn the moment they came into view, which on Windows (where shaders link slowly) was a
+  // visible stall right as the Earth faded in.
+  function warmAll() {
+    const saved = [];
+    scene.traverse((o) => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    try { R.compile(bgScene, bgCam); R.compile(scene, cam); R.compile(blitScene, bgCam); R.autoClear = false; R.clear(); drawBg(); R.clearDepth(); R.render(scene, cam); R.autoClear = true; }
+    catch (e) { /* the first real frame will compile instead */ }
+    saved.forEach(([o, v, f]) => { o.visible = v; o.frustumCulled = f; });
+  }
+  warmAll();
   document.body.classList.add("gl-on");   // the film is ready: the CSS gradient that stood in for it steps aside
   const start = () => { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
   document.addEventListener("visibilitychange", start);
@@ -987,6 +1004,7 @@ async function film3d(THREE) {
     // the photo reel fully covers the screen at the top: skip the GPU work until it starts to fade
     // v23: nothing is drawn while the Earth is fully hidden behind the hero (its canvas is at opacity 0), and while it
     // fades in over the last photos the 3D runs at 30 fps so the two full-screen layers never fight for the same frame
+    if (warm.pending) { warm.pending = false; warmAll(); lastDraw = now; drawFrame(); return; }   // the warm-up frame is never the one shown
     if (window.SS_REEL_COVER || globeFade === "0.000") return;
     if (globeFade !== "1.000" && now - lastDraw < 31) return;
     lastDraw = now; drawFrame();
