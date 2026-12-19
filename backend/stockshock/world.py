@@ -69,13 +69,15 @@ class World:
 
     def _parse(self):
         self.countries = {}
-        for ln in open(os.path.join(GEO, "countries.tsv"), encoding="utf-8"):
-            cc, name, cont = ln.rstrip("\n").split("\t")
-            self.countries[cc] = (name, cont)
+        with open(os.path.join(GEO, "countries.tsv"), encoding="utf-8") as f:
+            for ln in f:
+                cc, name, cont = ln.rstrip("\n").split("\t")
+                self.countries[cc] = (name, cont)
         self.airports = []
-        for ln in open(os.path.join(GEO, "airports.tsv"), encoding="utf-8"):
-            iata, name, city, cc, lat, lon, size = ln.rstrip("\n").split("\t")
-            self.airports.append((iata, name, city, cc, float(lat), float(lon), int(size)))
+        with open(os.path.join(GEO, "airports.tsv"), encoding="utf-8") as f:
+            for ln in f:
+                iata, name, city, cc, lat, lon, size = ln.rstrip("\n").split("\t")
+                self.airports.append((iata, name, city, cc, float(lat), float(lon), int(size)))
         self.iata = {a[0]: i for i, a in enumerate(self.airports)}
         self.cities = []
         with gzip.open(os.path.join(GEO, "cities.tsv.gz"), "rt", encoding="utf-8") as f:

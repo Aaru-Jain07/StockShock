@@ -1,3 +1,5 @@
 backend/var/cache/
 .env
 backend/.env
+tests/__pycache__/
+docs/capture/
