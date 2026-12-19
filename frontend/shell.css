@@ -128,3 +128,13 @@ body.show-keys .console.shell2 { height: calc(100vh - 28px); }
 .plans-list .pl-x { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--muted); font-size: 15px; cursor: pointer; opacity: 0; }
 .plans-list li:hover .pl-x, .plans-list .pl-x:focus-visible { opacity: 1; }
 .plans-list .pl-x:hover { color: var(--pink); background: rgba(255, 255, 255, .06); }
+/* v23: My plans like BriefReady's brief list: every plan is a box; the Untitled plan and the sample plans are yellow
+   boxes so they stand apart from your own plans at a glance; the open plan gets a solid border and a hard shadow */
+.plans-list { display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 4px 0; }
+.plans-list li:not(.pl-hdr) button:first-child { border: 1px solid var(--line-2); background: rgba(255, 255, 255, .03); border-radius: 0; padding: 8px 10px; }
+.plans-list li.pl-blank button:first-child, .plans-list li.pl-demo button:first-child { border-color: rgba(255, 210, 31, .55); background: rgba(255, 210, 31, .08); }
+.plans-list li.pl-demo button:first-child span { color: #ffe27a; }
+.plans-list li.pl-demo button:first-child small, .plans-list li.pl-blank button:first-child small { color: rgba(255, 226, 122, .75); }
+.plans-list li:not(.pl-hdr) button:first-child:hover { border-color: var(--volt); }
+.plans-list li:not(.pl-hdr) button:first-child.on { border-color: var(--volt); box-shadow: 3px 3px 0 var(--volt); }
+.plans-list li.pl-hdr { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line-2); color: var(--volt); }
