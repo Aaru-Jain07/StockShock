@@ -29,14 +29,18 @@ const bump = (k, x = pointer.x, y = pointer.y) => { fx[k] = 1; if (k === "shock"
 
 /* ---------------------------------------------------------------- real data the whole page runs on */
 const getJSON = (u, ms = 6000) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).finally(() => clearTimeout(t)); };
+function retryJSON(u, waits, onRetry) {
+  return waits.reduce((p, ms, i) => p.catch(() => (i && onRetry && onRetry(i), new Promise((r) => setTimeout(r, i ? 1500 : 0))).then(() => getJSON(u, ms))), Promise.reject());
+}
 const T0 = performance.now();
 const DATA = {};
 const LOAD = {
   land: new Promise((res, rej) => { const im = new Image(); im.onload = () => res((DATA.land = im)); im.onerror = rej; im.src = "data/land.png"; }),
   top: getJSON("data/top.json").then((d) => (DATA.top = d)),
   health: getJSON(API + "/health", 4000).then(() => (DATA.ping = Math.round(performance.now() - T0))),
-  radar: getJSON(API + "/radar?limit=25", 9000).then((d) => (DATA.radar = d)),
-  cat: getJSON(API + "/catalog", 9000).then((d) => (DATA.cat = d)),
+  // a sleeping server (Render's free plan) can take ~30-60 s to wake, so the radar keeps trying with longer waits instead of giving up after 9 s
+  radar: retryJSON(API + "/radar?limit=25", [9000, 20000, 30000, 40000], () => bus.dispatchEvent(new Event("radar-retry"))).then((d) => (DATA.radar = d)),
+  cat: retryJSON(API + "/catalog", [9000, 20000, 30000, 40000]).then((d) => (DATA.cat = d)),
   gl: FILM ? idle(1500).then(() => import("three")).then((m) => (DATA.THREE = m)) : Promise.resolve(null),
 };
 
@@ -394,8 +398,13 @@ function wireUI() {
 function ticker() {
   const box = $("#tkIn");
   const fill = (items) => { const html = items.map((t) => `<span><i></i>${esc(t)}</span>`).join(""); box.innerHTML = html + html; box.classList.add("run"); };
-  LOAD.radar.then(() => fill((DATA.radar.alerts.length ? DATA.radar.alerts.map((a) => a.text) : DATA.radar.rows.slice(0, 8).map((r) => `${r.dest} · ${r.product} · score ${r.score} · ${r.why.join(", ")}`)).slice(0, 10)),
-    () => fill(["Radar offline · run the site with its backend to see live opportunities", "171,567 cities searchable", "60 futures tested per plan line", "HiGHS solver · worst-5% cap"]));
+  const live = (d) => fill((d.alerts.length ? d.alerts.map((a) => a.text) : d.rows.slice(0, 8).map((r) => `${r.dest} · ${r.product} · score ${r.score} · ${r.why.join(", ")}`)).slice(0, 10));
+  const FACTS = ["171,567 cities searchable", "60 futures tested per plan line", "HiGHS solver · worst-5% cap"];
+  // while the engine wakes up the ticker says so, instead of claiming the radar is offline
+  bus.addEventListener("radar-retry", () => { if (!box.classList.contains("live")) fill(["Engine waking up · scanning every destination, live opportunities in a moment", ...FACTS]); }, { once: true });
+  const later = () => setTimeout(() => getJSON(API + "/radar?limit=25", 30000).then((d) => { DATA.radar = d; box.classList.add("live"); live(d); }, later), 60000);
+  LOAD.radar.then(() => { box.classList.add("live"); live(DATA.radar); },
+    () => { fill(["Live radar unavailable right now · trying again every minute", ...FACTS]); later(); });
 }
 
 /* ---------------------------------------------------------------- in-browser fallback: same method, simplified, clearly labelled */
