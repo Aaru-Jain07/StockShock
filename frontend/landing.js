@@ -581,7 +581,9 @@ async function film3d(THREE) {
   const R = new THREE.WebGLRenderer({ canvas, antialias: !LITE, powerPreference: "high-performance" });
   if (!R.getContext()) throw new Error("no WebGL context");
   /* adaptive resolution: start at ≤1.5x, then step down whenever frames run slow (and back up when there is headroom) */
-  const DPR_MAX = Math.min(devicePixelRatio || 1, LITE ? 1 : 1.25);
+  // v23: capped at 1x (0.85x on 4-core machines). A 125%/150% Windows laptop otherwise paints 1.5-2.3x the pixels for a
+  // soft, moving backdrop, and that extra fill was the lag right when the Earth fades in
+  const DPR_MAX = Math.min(devicePixelRatio || 1, LITE ? 0.85 : 1);
   // the shader backdrop is soft noise: it renders into a target at a fraction of the screen and is upscaled, which
   // cuts its per-pixel cost ~4-9x (it was ~60% of every frame); the sharp 3D on top stays at full resolution
   const BG_SCALE = LITE ? 0.34 : 0.5;
@@ -650,12 +652,10 @@ async function film3d(THREE) {
     fragmentShader: `uniform sampler2D tBg; varying vec2 vUv; void main(){ gl_FragColor = texture2D(tBg, vUv); }` })));
   function sizeBg(d = DPR) { const w = Math.max(2, Math.round(innerWidth * d * BG_SCALE)), h = Math.max(2, Math.round(innerHeight * d * BG_SCALE)); bgRT.setSize(w, h); bgU.uRes.value.set(w, h); }
   sizeBg();
-  // while the page is scrolling, the 3D renders at ~0.65x resolution (motion hides the softness) and snaps back to
-  // full resolution 250 ms after the scroll stops: the per-frame pixel work drops ~2.4x exactly when smoothness matters
-  let applied = DPR;
+  // v23: the canvas is never resized while scrolling. v15 dropped to 0.65x on every scroll start and back 250 ms after
+  // it stopped; each switch reallocated the full-screen canvas and its backdrop target, a dropped frame exactly as you
+  // begin to scroll (the hitch when the Earth appears). The governor below only changes resolution when the page is still.
   function drawFrame() {
-    const want = performance.now() - scrollAt < 250 ? Math.max(0.6, DPR * 0.65) : DPR;
-    if (want !== applied) { applied = want; R.setPixelRatio(want); R.setSize(innerWidth, innerHeight, false); sizeBg(want); }
     R.autoClear = false; R.clear(); drawBg(); R.clearDepth(); R.render(scene, cam); R.autoClear = true;
   }
   const drawBg = () => { R.setRenderTarget(bgRT); R.render(bgScene, bgCam); R.setRenderTarget(null); R.render(blitScene, bgCam); };
@@ -985,7 +985,12 @@ async function film3d(THREE) {
     bgU.uScroll.value = film.p; bgU.uMouse.value.set(...toUV(pointer.x, pointer.y)); bgU.uShockAt.value.set(...toUV(fx.sx, fx.sy)); bgU.uShock.value = fx.shock; bgU.uPulse.value = fx.pulse;
     // composite: shader background first, then the 3D scene
     // the photo reel fully covers the screen at the top: skip the GPU work until it starts to fade
-    if (!window.SS_REEL_COVER) drawFrame();
+    // v23: nothing is drawn while the Earth is fully hidden behind the hero (its canvas is at opacity 0), and while it
+    // fades in over the last photos the 3D runs at 30 fps so the two full-screen layers never fight for the same frame
+    if (window.SS_REEL_COVER || globeFade === "0.000") return;
+    if (globeFade !== "1.000" && now - lastDraw < 31) return;
+    lastDraw = now; drawFrame();
   }
+  let lastDraw = 0;
   start();
 }

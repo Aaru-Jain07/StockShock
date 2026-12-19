@@ -323,7 +323,9 @@
     if (op !== frame.op) { frame.op = op; root.style.opacity = op.toFixed(3); const v = op > 0.01; root.style.visibility = v ? "visible" : "hidden"; document.body.classList.toggle("reel-off", !v); const hud = D("reelHud"); hud.style.opacity = Math.max(0, 1 - p * 2.4).toFixed(3); hud.style.visibility = p > 0.42 ? "hidden" : "visible"; }
     window.SS_REEL_COVER = op >= 0.99;
     if (p > 0.05 && mode === "ad") finishAd(true);
-    if (op <= 0.01 || document.hidden || !items.length) { if (mode === "loop") t0 += now - (frame.last || now); frame.last = now; return; }   // off screen: the tour pauses where it is
+    // v23: once the reel starts fading out under the scroll it holds its current photo still (only its opacity changes),
+    // so it costs nothing while the Earth fades in behind it
+    if (op <= 0.01 || document.hidden || !items.length || (mode === "loop" && op < 0.97)) { if (mode === "loop") t0 += now - (frame.last || now); frame.last = now; return; }   // off screen: the tour pauses where it is
     if (mode === "loop" && now - lastF < (LITE ? 40 : 33)) { frame.last = now; return; }   // behind the hero, 25–30 fps is plenty
     frame.last = now; lastF = now;
     if (FINE && !REDUCED && glow) glow.style.transform = `translate(${P.x - 260}px, ${P.y - 260}px)`;

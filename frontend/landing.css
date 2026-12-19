@@ -28,7 +28,7 @@ body.has-cur, body.has-cur a, body.has-cur button, body.has-cur [role=radio] { c
 @media (hover: none) { body.has-cur, body.has-cur * { cursor: auto; } }
 body.on-landing:not(.done) { overflow: hidden; }
 body.on-shard { cursor: none; }
-.gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; background: radial-gradient(900px 600px at 70% 40%, #1a1238, #07060f 70%); }
+.gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; will-change: opacity; background: radial-gradient(900px 600px at 70% 40%, #1a1238, #07060f 70%); }
 .no-gl .gl { background: radial-gradient(900px 600px at 70% 40%, #1a1238, transparent 70%), radial-gradient(700px 500px at 10% 80%, #0d2a38, transparent 60%), #07060f; }
 .scan { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .18;
   background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 3px); }
