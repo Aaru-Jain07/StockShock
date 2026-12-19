@@ -37,7 +37,7 @@ const DATA = {};
 const LOAD = {
   land: new Promise((res, rej) => { const im = new Image(); im.onload = () => res((DATA.land = im)); im.onerror = rej; im.src = "data/land.png"; }),
   top: getJSON("data/top.json").then((d) => (DATA.top = d)),
-  health: getJSON(API + "/health", 4000).then(() => (DATA.ping = Math.round(performance.now() - T0))),
+  health: retryJSON(API + "/health", [4000, 20000, 30000, 40000], () => bus.dispatchEvent(new Event("health-retry"))).then(() => (DATA.ping = Math.round(performance.now() - T0))),
   // a sleeping server (Render's free plan) can take ~30-60 s to wake, so the radar keeps trying with longer waits instead of giving up after 9 s
   radar: retryJSON(API + "/radar?limit=25", [9000, 20000, 30000, 40000], () => bus.dispatchEvent(new Event("radar-retry"))).then((d) => (DATA.radar = d)),
   cat: retryJSON(API + "/catalog", [9000, 20000, 30000, 40000]).then((d) => (DATA.cat = d)),
@@ -544,7 +544,8 @@ const demo = {
 /* ---------------------------------------------------------------- engine pill */
 function livePill() {
   const pill = $("#livePill"), txt = $("#liveTxt");
-  LOAD.health.then(() => { pill.classList.add("on"); txt.textContent = `ENGINE ONLINE · ${DATA.ping} MS`; }, () => { pill.classList.add("bad"); txt.textContent = "ENGINE OFFLINE · DEMO SIMULATES"; });
+  bus.addEventListener("health-retry", () => { if (!pill.classList.contains("on")) txt.textContent = "ENGINE WAKING UP…"; }, { once: true });
+  LOAD.health.then(() => { pill.classList.add("on"); txt.textContent = DATA.ping > 5000 ? `ENGINE ONLINE · WOKE IN ${Math.round(DATA.ping / 1000)} S` : `ENGINE ONLINE · ${DATA.ping} MS`; }, () => { pill.classList.add("bad"); txt.textContent = "ENGINE OFFLINE · DEMO SIMULATES"; });
 }
 
 /* ---------------------------------------------------------------- UI layer: everything below runs with or without WebGL */
