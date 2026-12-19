@@ -482,7 +482,7 @@
       "lv.phone": "電話 (+81…)", "lv.email": "メール", "lv.outbox": "送信箱",
     },
   };
-  let lang = "en", wanted = "en";
+  let lang = "en", wanted = "en", booted = false;
   try { wanted = localStorage.getItem("ss_lang") || (navigator.language || "en").slice(0, 2); } catch (e) {}
   lang = D[wanted] ? wanted : "en";
   const t = (k, vars, l) => {
@@ -529,9 +529,9 @@
   function extend(dicts, names, speech) {
     Object.entries(dicts).forEach(([k, v]) => { D[k] = Object.assign(D[k] || {}, v); });
     Object.assign(LANGS, names || {}); Object.assign(SPEECH, speech || {});
-    if (D[wanted] && lang !== wanted) lang = wanted;
+    if (!booted && D[wanted] && lang !== wanted) lang = wanted;   // only while the page boots: a pack that arrives later must not undo a language the visitor just picked
   }
   window.I18N = { t, apply, set, bindSelects, extend, get lang() { return lang; }, LANGS, speech: (l) => SPEECH[l && SPEECH[l] ? l : lang], D, isRTL: () => RTL.has(lang) };
-  const boot = () => { bindSelects(); apply(); };
+  const boot = () => { booted = true; bindSelects(); apply(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

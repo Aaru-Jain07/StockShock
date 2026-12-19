@@ -35,9 +35,10 @@ const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
 const files = [...html.matchAll(/src="(i18n[^"?]*\.js)/g)].map((m) => m[1]);
 for (const f of files) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
 // language packs that i18n-v20.js fetches when a language is chosen
+ctx.I18N.set('ja');   // a visitor picks a language, then its pack arrives
 const packs = fs.existsSync(path.join(dir, 'i18n')) ? fs.readdirSync(path.join(dir, 'i18n')).filter((f) => f.endsWith('.js')) : [];
 for (const f of packs) vm.runInContext(fs.readFileSync(path.join(dir, 'i18n', f), 'utf8'), ctx, { filename: f });
-process.stdout.write(JSON.stringify({ files, langs: ctx.I18N.LANGS, D: ctx.I18N.D }));
+process.stdout.write(JSON.stringify({ files, langs: ctx.I18N.LANGS, D: ctx.I18N.D, after: ctx.I18N.lang }));
 """
 
 
@@ -114,6 +115,11 @@ class Translations(unittest.TestCase):
         data = json.loads(r.stdout)
         cls.langs, cls.D = data["langs"], data["D"]
         cls.en = cls.D["en"]
+        cls.after_switch = data["after"]
+
+    def test_a_late_pack_keeps_the_chosen_language(self):
+        # a pack that loads after the visitor switched must not flip the page back to the boot language
+        self.assertEqual(self.after_switch, "ja")
 
     def test_seventeen_languages(self):
         self.assertEqual(len(self.langs), 17, sorted(self.langs))
