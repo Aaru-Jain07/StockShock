@@ -7,18 +7,18 @@
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  /* v22: every planner, overview, radar, portfolio and orders label goes through T(key, English, vars), so the whole command centre follows the language picker */
-  const T = (k, en, v) => { let x = window.I18N ? I18N.t(k, v) : k; if (x === k) x = v ? String(en).replace(/\{(\w+)\}/g, (_, n) => (v[n] ?? "")) : en; return x; };
+  /* v22: every planner, overview, radar, portfolio and orders label goes through tx(key, English, vars) (not T: the charts use T for their top margin), so the whole command centre follows the language picker */
+  const tx = (k, en, v) => { let x = window.I18N ? I18N.t(k, v) : k; if (x === k) x = v ? String(en).replace(/\{(\w+)\}/g, (_, n) => (v[n] ?? "")) : en; return x; };
   const LOC = () => { const l = (window.I18N && I18N.lang) || "en"; return (l === "en" ? "en-IN" : l) + "-u-nu-latn"; };
   const getters = (o, f) => { const out = {}; Object.keys(o).forEach((k) => Object.defineProperty(out, k, { get: () => f(k, o[k]), enumerable: true })); return out; };
-  const UNIT = getters({ hotel: "nights", flight: "seats", transfer: "seats", activity: "passes" }, (k, e) => T("c.u." + e, e));
+  const UNIT = getters({ hotel: "nights", flight: "seats", transfer: "seats", activity: "passes" }, (k, e) => tx("c.u." + e, e));
   const ICON = { hotel: "🏨", flight: "✈", transfer: "🚆", activity: "🎟" };
-  const SEG = getters({ business: ["Business", "--violet"], transit: ["Airport", "--cyan"], leisure: ["Leisure", "--pink"], air: ["Air", "--volt"], experience: ["Experiences", "--orange"], ground: ["Ground", "--good"] }, (k, v) => [T("c.seg." + k, v[0]), v[1]]);
+  const SEG = getters({ business: ["Business", "--violet"], transit: ["Airport", "--cyan"], leisure: ["Leisure", "--pink"], air: ["Air", "--volt"], experience: ["Experiences", "--orange"], ground: ["Ground", "--good"] }, (k, v) => [tx("c.seg." + k, v[0]), v[1]]);
   const RISK_TXT = getters({
     careful: "Careful protects the downside: worst-5% loss capped 35% below today's rule, every rupee of risk penalised.",
     balanced: "Balanced keeps the worst case no worse than today's rule, with a light penalty on downside risk.",
     bold: "Bold chases expected profit: no cap, pre-buys more to serve every peak.",
-  }, (k, e) => T("c.rt." + k, e));
+  }, (k, e) => tx("c.rt." + k, e));
   const RISK_COL = { careful: "--cyan", balanced: "--volt", bold: "--pink" };
   const MODS = {
     flights: { title: "Flights", kinds: ["flight"], icon: "✈" },
@@ -34,7 +34,7 @@
     return `${s}₹${Math.round(a).toLocaleString("en-IN")}`;
   }
   const fmtDate = (d) => new Date(d + "T00:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" });
-  const PL = (x) => (x <= 0 ? T("c.profitV", "{v} profit", { v: inr(-x) }) : T("c.lossV", "{v} loss", { v: inr(x) }));   // x is a loss: below zero means profit
+  const PL = (x) => (x <= 0 ? tx("c.profitV", "{v} profit", { v: inr(-x) }) : tx("c.lossV", "{v} loss", { v: inr(x) }));   // x is a loss: below zero means profit
   const pct = (a, b) => (b === 0 ? 0 : ((a - b) / Math.abs(b)) * 100);
   const flag = (cc) => (cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "📍");
   const fmtPop = (p) => (p >= 1e6 ? (p / 1e6).toFixed(1) + " M" : p >= 1e3 ? Math.round(p / 1e3) + " k" : "—");
@@ -102,8 +102,8 @@
   function tele(kind) {
     const d = $("#teleDot"), t = $("#teleTxt"), p = $("#livePill");
     if (d) d.className = "dot " + kind;
-    if (t) t.textContent = kind === "busy" ? T("c.eng.busy", "engine · computing") : kind === "err" ? T("c.eng.off", "engine · offline") : (lastMs === 0 ? T("c.eng.cache", "engine · from cache") : T("c.eng.ms", "engine · {ms} ms", { ms: lastMs ?? "–" }));
-    if (p && kind === "ok") { p.classList.add("on"); $("#liveTxt").textContent = T("c.engOn", "Engine online · {ms} ms", { ms: lastMs }); }
+    if (t) t.textContent = kind === "busy" ? tx("c.eng.busy", "engine · computing") : kind === "err" ? tx("c.eng.off", "engine · offline") : (lastMs === 0 ? tx("c.eng.cache", "engine · from cache") : tx("c.eng.ms", "engine · {ms} ms", { ms: lastMs ?? "–" }));
+    if (p && kind === "ok") { p.classList.add("on"); $("#liveTxt").textContent = tx("c.engOn", "Engine online · {ms} ms", { ms: lastMs }); }
   }
 
   // ---------- orders (kept in this browser) ----------
@@ -295,7 +295,7 @@
       return [...feat, ...top];
     };
     const draw = () => {
-      box.innerHTML = items.map((r, i) => `<button class="sug${i === act ? " is-hi" : ""}" type="button" role="option" data-i="${i}"><span class="fl">${flag(r.cc)}</span><span><b>${esc(r.name)}${r.featured ? '<span class="sug-feat">' + T("c.featured", "featured") + '</span>' : ""}</b><small>${esc([r.region, r.country].filter((x, i, a) => x && a.indexOf(x) === i).join(" · ") || (r.population ? T("c.people", "{n} people", { n: fmtPop(r.population) }) : ""))}</small></span><span class="apt">✈ ${esc(r.airport || "")}${r.airport_km != null ? `<em>${r.airport_km} km</em>` : ""}</span></button>`).join("") || (input.value.trim().length >= 2 ? '<div class="sug"><span></span><span class="muted">' + T("c.nomatch", "No match yet…") + '</span></div>' : "");
+      box.innerHTML = items.map((r, i) => `<button class="sug${i === act ? " is-hi" : ""}" type="button" role="option" data-i="${i}"><span class="fl">${flag(r.cc)}</span><span><b>${esc(r.name)}${r.featured ? '<span class="sug-feat">' + tx("c.featured", "featured") + '</span>' : ""}</b><small>${esc([r.region, r.country].filter((x, i, a) => x && a.indexOf(x) === i).join(" · ") || (r.population ? tx("c.people", "{n} people", { n: fmtPop(r.population) }) : ""))}</small></span><span class="apt">✈ ${esc(r.airport || "")}${r.airport_km != null ? `<em>${r.airport_km} km</em>` : ""}</span></button>`).join("") || (input.value.trim().length >= 2 ? '<div class="sug"><span></span><span class="muted">' + tx("c.nomatch", "No match yet…") + '</span></div>' : "");
       box.classList.toggle("open", !!box.innerHTML && document.activeElement === input);
       fitSug(box, input);
       const hiEl = box.querySelector(".is-hi"); if (hiEl) { const t = hiEl.offsetTop, b = t + hiEl.offsetHeight; if (t < box.scrollTop) box.scrollTop = t; else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight; } else box.scrollTop = 0;
@@ -379,7 +379,7 @@
   function renderPickers() {
     const m = cur(), row = $("#pickRow");
     if (state.mod === "flights") {
-      row.innerHTML = pickBox("pFrom", T("c.from", "From"), m.origin.name, m.origin.code, T("c.anyCity", "Any city or airport…")) + `<button class="swap" id="swap" type="button" aria-label="${T("c.swap", "Swap origin and destination")}">⇄</button>` + pickBox("pTo", T("c.to", "To"), m.sel.name, m.sel.airport, T("c.anyCity", "Any city or airport…"));
+      row.innerHTML = pickBox("pFrom", tx("c.from", "From"), m.origin.name, m.origin.code, tx("c.anyCity", "Any city or airport…")) + `<button class="swap" id="swap" type="button" aria-label="${tx("c.swap", "Swap origin and destination")}">⇄</button>` + pickBox("pTo", tx("c.to", "To"), m.sel.name, m.sel.airport, tx("c.anyCity", "Any city or airport…"));
       bindSearch($("#pFrom"), $("#pFromSug"), (r) => { m.origin = { code: r.airport, name: r.name, cc: r.cc }; $("#pFromCode").textContent = r.airport; loadPlan(); });
       bindSearch($("#pTo"), $("#pToSug"), (r) => { setSel(m, r); $("#pToCode").textContent = r.airport; loadPlan(); });
       $("#swap").addEventListener("click", () => {
@@ -389,17 +389,17 @@
         const feat = state.catalog.destinations.find((d) => d.airport === o.code);
         if (feat) setSel(m, { id: feat.id, featured: true, name: feat.name, cc: feat.cc, airport: feat.airport });
         else if (hit) setSel(m, { id: "w" + hit[0], name: hit[1], cc: hit[2], airport: hit[6] });
-        else { toast(T("c.t.searchNew", "Search the new destination")); return; }
+        else { toast(tx("c.t.searchNew", "Search the new destination")); return; }
         renderPickers(); loadPlan();
       });
     } else {
-      const label = state.mod === "hotels" ? T("c.hotelCity", "Hotel city") : T("c.expCity", "Experience city");
-      let html = pickBox("pCity", label, m.sel.name, m.sel.airport, T("c.searchCities", "Search any of 171,567 cities…"));
+      const label = state.mod === "hotels" ? tx("c.hotelCity", "Hotel city") : tx("c.expCity", "Experience city");
+      let html = pickBox("pCity", label, m.sel.name, m.sel.airport, tx("c.searchCities", "Search any of 171,567 cities…"));
       if (state.mod === "hotels") html += `<div class="chipset" id="segChips">${["business", "transit", "leisure"].map((s) => `<button class="fchip" type="button" data-s="${s}" style="--c:var(${SEG[s][1]})" aria-pressed="${m.segs[s]}">${{ business: "💼", transit: "🛫", leisure: "🌴" }[s]} ${SEG[s][0]}</button>`).join("")}</div>`;
       row.innerHTML = html;
       bindSearch($("#pCity"), $("#pCitySug"), (r) => { setSel(m, r); $("#pCityCode").textContent = r.airport; loadPlan(); });
       if (state.mod === "hotels") $$("#segChips .fchip").forEach((b) => b.addEventListener("click", () => {
-        const s = b.dataset.s; if (Object.values(m.segs).filter(Boolean).length === 1 && m.segs[s]) return toast(T("c.t.oneHotel", "Keep at least one hotel type"));
+        const s = b.dataset.s; if (Object.values(m.segs).filter(Boolean).length === 1 && m.segs[s]) return toast(tx("c.t.oneHotel", "Keep at least one hotel type"));
         m.segs[s] = !m.segs[s]; b.setAttribute("aria-pressed", m.segs[s]); m.prod = 0; if (m.plan) renderPlan();
       }));
     }
@@ -443,18 +443,18 @@
       m.plan = plan; m.prod = Math.min(m.prod, plan.products.length - 1);
       if (!m.start) $("#start").value = plan.start;
       renderPlan();
-      $("#status").innerHTML = `<i class="dot ok"></i><span>${T("c.scen", "{n} scenarios · {s}s server", { n: plan.scenarios, s: plan.seconds })}</span>`;
+      $("#status").innerHTML = `<i class="dot ok"></i><span>${tx("c.scen", "{n} scenarios · {s}s server", { n: plan.scenarios, s: plan.seconds })}</span>`;
       const d = plan.destination; if (globeMini) globeMini.focus(d.lat, d.lon); if (globeBig) globeBig.focus(d.lat, d.lon);
       loadExtras(mod, p);
     } catch (e) {
       if (e.name === "AbortError") return;
-      $("#status").innerHTML = `<i class="dot err"></i><span>${esc(e.message || T("c.unreach", "engine unreachable"))}</span>`;
-      if (/no flight/i.test(e.message)) toast(T("c.t.tooClose", "Too close to fly. Try another city, or Experiences for ground transfers."));
+      $("#status").innerHTML = `<i class="dot err"></i><span>${esc(e.message || tx("c.unreach", "engine unreachable"))}</span>`;
+      if (/no flight/i.test(e.message)) toast(tx("c.t.tooClose", "Too close to fly. Try another city, or Experiences for ground transfers."));
     } finally { $("#stage").classList.remove("loading"); }
   }
   async function loadExtras(mod, p) {
-    $("#replay").innerHTML = `<p class="eyebrow">${T("c.proof", "Proof · replay on last year")}</p><div class="shimmer-line"></div><div class="shimmer-line short"></div>`;
-    $("#frontierChart").innerHTML = `<text x="380" y="150" text-anchor="middle">${T("c.tracing", "Tracing the risk–return curve…")}</text>`;
+    $("#replay").innerHTML = `<p class="eyebrow">${tx("c.proof", "Proof · replay on last year")}</p><div class="shimmer-line"></div><div class="shimmer-line short"></div>`;
+    $("#frontierChart").innerHTML = `<text x="380" y="150" text-anchor="middle">${tx("c.tracing", "Tracing the risk–return curve…")}</text>`;
     try { const r = await api("/replay" + qs(p), { channel: "replay" }); if (state.mod === mod) { cur().replay = r; renderReplay(r); } } catch { /* optional panel */ }
     try { const f = await api("/frontier" + qs(p), { channel: "frontier" }); if (state.mod === mod) { cur().frontier = f; drawFrontier(); } } catch { /* optional panel */ }
   }
@@ -474,29 +474,29 @@
     sv += `<path class="draw" style="--len:${lineLen(pts)}" d="${pathOf(pts)}" fill="none" stroke="${css("--pink")}" stroke-width="2.4"/>` + "JFMAMJJASOND".split("").map((c, i) => `<text x="${X(i)}" y="56" text-anchor="middle">${c}</text>`).join("");
     $("#ctx").innerHTML = `<div class="flag">${flag(d.cc)}</div><div><p class="eyebrow">${esc(d.type_label)}${d.featured ? " · featured" : ""}</p><h3>${esc(d.name)}</h3><span class="muted small">${esc([d.region, d.country].filter((x, i, a) => x && a.indexOf(x) === i).join(" · "))}</span></div>
       <div class="facts">
-        <div class="fact"><span>${T("c.airport", "Airport")}</span><b>${esc(d.airport)}</b><small>${esc(d.airport_name || "")}${d.airport_km != null ? " · " + d.airport_km + " km" : ""}</small></div>
-        <div class="fact"><span>${T("c.priceLevel", "Price level")}</span><b>${(+d.price_level).toFixed(1)}×</b><small>${T("c.vsDomestic", "vs Indian domestic")}</small></div>
-        <div class="fact"><span>${T("c.market", "Market")}</span><b>${d.population ? fmtPop(d.population) : d.featured ? T("c.top34", "Top 34") : T("c.town", "Town")}</b><small>${d.population ? T("c.residents", "residents") : T("c.destination", "destination")}</small></div>
-        <div class="fact"><span>${T("c.window", "Plan window")}</span><b>${T("c.nwks", "{n} wks", { n: m.plan.weeks })}</b><small>${T("c.fromDate", "from {d}", { d: fmtDate(m.plan.start) })}</small></div>
+        <div class="fact"><span>${tx("c.airport", "Airport")}</span><b>${esc(d.airport)}</b><small>${esc(d.airport_name || "")}${d.airport_km != null ? " · " + d.airport_km + " km" : ""}</small></div>
+        <div class="fact"><span>${tx("c.priceLevel", "Price level")}</span><b>${(+d.price_level).toFixed(1)}×</b><small>${tx("c.vsDomestic", "vs Indian domestic")}</small></div>
+        <div class="fact"><span>${tx("c.market", "Market")}</span><b>${d.population ? fmtPop(d.population) : d.featured ? tx("c.top34", "Top 34") : tx("c.town", "Town")}</b><small>${d.population ? tx("c.residents", "residents") : tx("c.destination", "destination")}</small></div>
+        <div class="fact"><span>${tx("c.window", "Plan window")}</span><b>${tx("c.nwks", "{n} wks", { n: m.plan.weeks })}</b><small>${tx("c.fromDate", "from {d}", { d: fmtDate(m.plan.start) })}</small></div>
       </div>
-      <div class="mixrow"><div><div class="mix-head"><span>${T("c.mix", "Travel mix")}</span><span>${T("c.mixv", "{b}% business · {l}% leisure", { b, l: 100 - b })}</span></div><div class="mix-bar"><i style="width:${b}%;background:linear-gradient(90deg,var(--violet),var(--cyan))"></i><i style="width:${100 - b}%;background:linear-gradient(90deg,var(--pink),var(--volt))"></i></div></div>
-      <div class="season"><div class="mix-head"><span>${T("c.season", "Seasonality")}</span><span>${T("c.highlight", "highlight = your window")}</span></div><svg viewBox="0 0 300 60">${sv}</svg></div></div>`;
+      <div class="mixrow"><div><div class="mix-head"><span>${tx("c.mix", "Travel mix")}</span><span>${tx("c.mixv", "{b}% business · {l}% leisure", { b, l: 100 - b })}</span></div><div class="mix-bar"><i style="width:${b}%;background:linear-gradient(90deg,var(--violet),var(--cyan))"></i><i style="width:${100 - b}%;background:linear-gradient(90deg,var(--pink),var(--volt))"></i></div></div>
+      <div class="season"><div class="mix-head"><span>${tx("c.season", "Seasonality")}</span><span>${tx("c.highlight", "highlight = your window")}</span></div><svg viewBox="0 0 300 60">${sv}</svg></div></div>`;
     const rc = $("#routeCard");
     if (state.mod === "flights") {
       const f = m.plan.products.find((p) => p.kind === "flight");
       const intl = d.cc !== d.hub_cc;
       rc.className = "card route";
-      rc.innerHTML = `<div class="card-head"><h4>${T("c.route", "Route")}</h4><span class="muted small">${intl ? T("c.intl", "International") : T("c.domestic", "Domestic")}</span></div>
+      rc.innerHTML = `<div class="card-head"><h4>${tx("c.route", "Route")}</h4><span class="muted small">${intl ? tx("c.intl", "International") : tx("c.domestic", "Domestic")}</span></div>
         <svg viewBox="0 0 320 90" aria-hidden="true"><path class="draw" style="--len:330" d="M30 70 Q160 -10 290 70" fill="none" stroke="${css("--volt")}" stroke-width="2.5" stroke-dasharray="6 6"/>
         <circle cx="30" cy="70" r="7" fill="${css("--volt")}"/><circle cx="290" cy="70" r="7" fill="${css("--pink")}"/>
         <text x="30" y="88" text-anchor="middle" style="fill:var(--fg);font:800 13px var(--mono)">${esc(d.hub)}</text><text x="290" y="88" text-anchor="middle" style="fill:var(--fg);font:800 13px var(--mono)">${esc(d.airport)}</text>
         <text x="160" y="30" text-anchor="middle" style="font-size:20px">✈</text></svg>
-        <div class="route-meta"><div class="fact"><span>${T("c.distance", "Distance")}</span><b>${(d.flight_km || 0).toLocaleString("en-IN")} km</b><small>${esc(d.hub_city || "")} → ${esc(d.name)}</small></div>
-        <div class="fact"><span>${T("c.costSeat", "Cost / seat")}</span><b>${f ? inr(f.unit_cost) : "—"}</b><small>${T("c.sells", "sells {p}", { p: f ? inr(f.sell_price) : "—" })}</small></div>
-        <div class="fact"><span>${T("c.seatsPlanned", "Seats planned")}</span><b>${f ? f.weeks.reduce((a, w) => a + w.q, 0).toLocaleString("en-IN") : 0}</b><small>${T("c.overWeeks", "over {n} weeks", { n: m.plan.weeks })}</small></div></div>`;
+        <div class="route-meta"><div class="fact"><span>${tx("c.distance", "Distance")}</span><b>${(d.flight_km || 0).toLocaleString("en-IN")} km</b><small>${esc(d.hub_city || "")} → ${esc(d.name)}</small></div>
+        <div class="fact"><span>${tx("c.costSeat", "Cost / seat")}</span><b>${f ? inr(f.unit_cost) : "—"}</b><small>${tx("c.sells", "sells {p}", { p: f ? inr(f.sell_price) : "—" })}</small></div>
+        <div class="fact"><span>${tx("c.seatsPlanned", "Seats planned")}</span><b>${f ? f.weeks.reduce((a, w) => a + w.q, 0).toLocaleString("en-IN") : 0}</b><small>${tx("c.overWeeks", "over {n} weeks", { n: m.plan.weeks })}</small></div></div>`;
     } else {
       rc.className = "card";
-      rc.innerHTML = `<div class="card-head"><h4>${state.mod === "hotels" ? T("c.hotelsIn", "Hotels in this plan") : T("c.expIn", "Experiences in this plan")}</h4><span class="muted small">${T("c.costSell", "cost → sell")}</span></div>` +
+      rc.innerHTML = `<div class="card-head"><h4>${state.mod === "hotels" ? tx("c.hotelsIn", "Hotels in this plan") : tx("c.expIn", "Experiences in this plan")}</h4><span class="muted small">${tx("c.costSell", "cost → sell")}</span></div>` +
         m.plan.products.map((p) => `<div class="seg-row" style="margin-bottom:9px"><i style="background:var(${(SEG[p.segment] || SEG.leisure)[1]})"></i><span>${ICON[p.kind]} ${esc(p.name)}</span><b>${inr(p.unit_cost)} → ${inr(p.sell_price)}</b></div>`).join("");
     }
   }
@@ -505,32 +505,32 @@
     const m = cur(), s = m.plan.kpis.stockshock, t = m.plan.kpis.today, pc = pct(s.expected_profit, t.expected_profit), sp = pct(s.spend, t.spend);
     const worst = PL;
     const cards = [
-      ["--cyan", T("c.expProfit", "Expected profit"), s.expected_profit, (x) => inr(x), `${T("c.todays", "today's rule")} <b>${inr(t.expected_profit)}</b><span class="delta ${pc >= 0 ? "up" : "down"}">${pc >= 0 ? "+" : ""}${pc.toFixed(0)}%</span>`],
-      ["--volt", T("c.worst5", "Worst 5% of outcomes"), -s.worst5_loss, (x) => PL(-x), `${T("c.todays", "today's rule")} <b>${worst(t.worst5_loss)}</b>`],
-      ["--pink", T("c.cash", "Cash tied up"), s.spend, (x) => inr(x), `${T("c.todays", "today's rule")} <b>${inr(t.spend)}</b><span class="delta ${sp <= 0 ? "up" : "down"}">${sp >= 0 ? "+" : ""}${sp.toFixed(0)}%</span>`],
-      ["--violet", T("c.served", "Bookings served"), s.served_pct, (x) => x.toFixed(1) + "%", `${T("c.todays", "today's rule")} <b>${t.served_pct.toFixed(1)}%</b> · ${T("c.unsoldVs", "{a} vs {b} unsold", { a: Math.round(s.unsold_units), b: Math.round(t.unsold_units) })}`],
+      ["--cyan", tx("c.expProfit", "Expected profit"), s.expected_profit, (x) => inr(x), `${tx("c.todays", "today's rule")} <b>${inr(t.expected_profit)}</b><span class="delta ${pc >= 0 ? "up" : "down"}">${pc >= 0 ? "+" : ""}${pc.toFixed(0)}%</span>`],
+      ["--volt", tx("c.worst5", "Worst 5% of outcomes"), -s.worst5_loss, (x) => PL(-x), `${tx("c.todays", "today's rule")} <b>${worst(t.worst5_loss)}</b>`],
+      ["--pink", tx("c.cash", "Cash tied up"), s.spend, (x) => inr(x), `${tx("c.todays", "today's rule")} <b>${inr(t.spend)}</b><span class="delta ${sp <= 0 ? "up" : "down"}">${sp >= 0 ? "+" : ""}${sp.toFixed(0)}%</span>`],
+      ["--violet", tx("c.served", "Bookings served"), s.served_pct, (x) => x.toFixed(1) + "%", `${tx("c.todays", "today's rule")} <b>${t.served_pct.toFixed(1)}%</b> · ${tx("c.unsoldVs", "{a} vs {b} unsold", { a: Math.round(s.unsold_units), b: Math.round(t.unsold_units) })}`],
     ];
     $("#kpis").innerHTML = cards.map((c, i) => `<div class="kpi st" style="--c:var(${c[0]});animation-delay:${i * 50}ms"><div class="k">${c[1]}</div><div class="v" id="kv${i}">–</div><div class="d">${c[4]}</div></div>`).join("");
     cards.forEach((c, i) => countUp($("#kv" + i), c[2], c[3]));
   }
   function renderRisk() {
     const m = cur(), rc = m.plan.risk_compare, ks = ["careful", "balanced", "bold"], maxP = Math.max(...ks.map((k) => rc[k].expected_profit), 1), maxU = Math.max(...ks.map((k) => rc[k].units), 1);
-    const ws = ks.map((k) => rc[k].worst5_loss), wmin = Math.min(...ws), wmax = Math.max(...ws), nm = { careful: "🛡 " + T("c.careful", "Careful"), balanced: "⚖ " + T("c.balanced", "Balanced"), bold: "🚀 " + T("c.bold", "Bold") };
+    const ws = ks.map((k) => rc[k].worst5_loss), wmin = Math.min(...ws), wmax = Math.max(...ws), nm = { careful: "🛡 " + tx("c.careful", "Careful"), balanced: "⚖ " + tx("c.balanced", "Balanced"), bold: "🚀 " + tx("c.bold", "Bold") };
     $("#riskGrid").innerHTML = ks.map((k, i) => { const r = rc[k], safe = wmax === wmin ? 1 : 1 - ((r.worst5_loss - wmin) / (wmax - wmin)) * .75;
       return `<button class="rk st${k === m.risk ? " on" : ""}" data-v="${k}" type="button" style="--c:var(${RISK_COL[k]});animation-delay:${i * 50}ms"><h5>${nm[k]}</h5>
-        <div class="row">${T("c.expProfit", "Expected profit")}<b>${inr(r.expected_profit)}</b><div class="bar"><i style="width:${Math.max(4, (r.expected_profit / maxP) * 100)}%"></i></div></div>
-        <div class="row">${T("c.worst5s", "Worst 5%")}<b>${PL(r.worst5_loss)}</b><div class="bar"><i style="width:${safe * 100}%"></i></div></div>
-        <div class="row">${T("c.units", "Units pre-bought")}<b>${r.units.toLocaleString("en-IN")}</b><div class="bar"><i style="width:${(r.units / maxU) * 100}%"></i></div></div>
-        <div class="row">${T("c.served", "Bookings served")}<b>${r.served_pct}%</b></div></button>`; }).join("");
+        <div class="row">${tx("c.expProfit", "Expected profit")}<b>${inr(r.expected_profit)}</b><div class="bar"><i style="width:${Math.max(4, (r.expected_profit / maxP) * 100)}%"></i></div></div>
+        <div class="row">${tx("c.worst5s", "Worst 5%")}<b>${PL(r.worst5_loss)}</b><div class="bar"><i style="width:${safe * 100}%"></i></div></div>
+        <div class="row">${tx("c.units", "Units pre-bought")}<b>${r.units.toLocaleString("en-IN")}</b><div class="bar"><i style="width:${(r.units / maxU) * 100}%"></i></div></div>
+        <div class="row">${tx("c.served", "Bookings served")}<b>${r.served_pct}%</b></div></button>`; }).join("");
   }
-  const ACT = getters({ BUY: "BUY", WAIT: "LOCK+LIVE", SKIP: "LIVE ONLY" }, (k, e) => T("c.act." + k, e));
+  const ACT = getters({ BUY: "BUY", WAIT: "LOCK+LIVE", SKIP: "LIVE ONLY" }, (k, e) => tx("c.act." + k, e));
   function renderReplay(r) {
     const m = cur();
     const won = r.profit_gain >= 0;
-    $("#replay").innerHTML = `<p class="eyebrow">${T("c.proof", "Proof · replay on last year")}</p><div class="big"${won ? "" : ' style="color:var(--orange)"'}>${inr(r.profit_gain, true)}</div>
-      ${won ? "" : `<p>${T("c.miss", "Honest miss: demand last year came in above the forecast, so the cautious buy left money on the table. Try Bold to see the upside, or keep the safer plan.")}</p>`}
-      <p>${T("c.sameWeeks", "Same {n} weeks a year earlier (from {d}), planned only with data available then, scored on what actually sold.", { n: m.plan.weeks, d: fmtDate(r.start) })}</p>
-      <p>${T("c.replayLine", "Profit {a} vs {b} with today's rule · unsold {c} → {d} · served {e} vs {f}%", { a: "<b>" + inr(r.stockshock.expected_profit) + "</b>", b: inr(r.today.expected_profit), c: Math.round(r.today.unsold_units), d: "<b>" + Math.round(r.stockshock.unsold_units) + "</b>", e: "<b>" + r.stockshock.served_pct + "%</b>", f: r.today.served_pct })}</p>`;
+    $("#replay").innerHTML = `<p class="eyebrow">${tx("c.proof", "Proof · replay on last year")}</p><div class="big"${won ? "" : ' style="color:var(--orange)"'}>${inr(r.profit_gain, true)}</div>
+      ${won ? "" : `<p>${tx("c.miss", "Honest miss: demand last year came in above the forecast, so the cautious buy left money on the table. Try Bold to see the upside, or keep the safer plan.")}</p>`}
+      <p>${tx("c.sameWeeks", "Same {n} weeks a year earlier (from {d}), planned only with data available then, scored on what actually sold.", { n: m.plan.weeks, d: fmtDate(r.start) })}</p>
+      <p>${tx("c.replayLine", "Profit {a} vs {b} with today's rule · unsold {c} → {d} · served {e} vs {f}%", { a: "<b>" + inr(r.stockshock.expected_profit) + "</b>", b: inr(r.today.expected_profit), c: Math.round(r.today.unsold_units), d: "<b>" + Math.round(r.stockshock.unsold_units) + "</b>", e: "<b>" + r.stockshock.served_pct + "%</b>", f: r.today.served_pct })}</p>`;
   }
   function renderProdTabs() {
     const m = cur(), ps = visibleProducts();
@@ -551,13 +551,13 @@
     if (ly.length > 1) g += `<path d="${pathOf(ly)}" fill="none" stroke="${css("--muted")}" stroke-width="1.6" stroke-dasharray="2 4"/>`;
     const lk = w.map((x, i) => [X(i), Y(x.p50)]);
     g += `<path class="draw" style="--len:${lineLen(lk)}" d="${pathOf(lk)}" fill="none" stroke="${css("--volt")}" stroke-width="2.6"/>` + lk.map((q) => `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="${css("--volt")}"/>`).join("");
-    g += w.map((x, i) => `<rect class="hit" data-i="${i}" x="${X(i) - step / 2}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent"/>`).join("") + `<text x="${W - R}" y="12" text-anchor="end">${T("c.perWeek", "{u} per week", { u: UNIT[p.kind] })}</text>`;
+    g += w.map((x, i) => `<rect class="hit" data-i="${i}" x="${X(i) - step / 2}" y="${T}" width="${step}" height="${H - T - B}" fill="transparent"/>`).join("") + `<text x="${W - R}" y="12" text-anchor="end">${tx("c.perWeek", "{u} per week", { u: UNIT[p.kind] })}</text>`;
     const svg = $("#demandChart"), tip = $("#tip"); svg.innerHTML = g;
     svg.onmousemove = (e) => {
       const r = e.target.closest(".hit"); if (!r) { tip.style.opacity = 0; return; }
       $$(".hit", svg).forEach((h) => h.classList.toggle("hover-col", h === r));
       const x = w[+r.dataset.i], wrap = svg.parentElement.getBoundingClientRect();
-      tip.innerHTML = `<b>${fmtDate(x.week)}${x.festival ? " · ★ " + esc(x.festival) : ""}</b><br><span>${T("c.likely", "Likely")}</span> <b>${x.p50}</b> <span>(${x.p10}–${x.p90})</span><br><span>STOCKSHOCK</span> <b>${x.q}</b> · <span>${T("c.today", "today")}</span> <b>${x.q_today}</b>${x.last_year != null ? `<br><span>${T("c.lastYear", "Last year")}</span> <b>${x.last_year}</b>` : ""}`;
+      tip.innerHTML = `<b>${fmtDate(x.week)}${x.festival ? " · ★ " + esc(x.festival) : ""}</b><br><span>${tx("c.likely", "Likely")}</span> <b>${x.p50}</b> <span>(${x.p10}–${x.p90})</span><br><span>STOCKSHOCK</span> <b>${x.q}</b> · <span>${tx("c.today", "today")}</span> <b>${x.q_today}</b>${x.last_year != null ? `<br><span>${tx("c.lastYear", "Last year")}</span> <b>${x.last_year}</b>` : ""}`;
       tip.style.left = Math.min(e.clientX - wrap.left + 14, wrap.width - 210) + "px"; tip.style.top = Math.max(0, e.clientY - wrap.top - 70) + "px"; tip.style.opacity = 1;
     };
     svg.onmouseleave = () => { tip.style.opacity = 0; $$(".hit", svg).forEach((h) => h.classList.remove("hover-col")); };
@@ -577,39 +577,39 @@
   const qCap = (w) => Math.max(10, Math.ceil(Math.max(w.p90 || 0, w.q || 0, w.q_today || 0) * 2));
   const qStep = (w) => Math.max(1, Math.round((w.p50 || w.q || 10) / 25));
   function qNote(w, q) {
-    if (q === w.q) return ["ok", T("c.qn.plan", "STOCKSHOCK's plan: best expected profit at this risk level")];
+    if (q === w.q) return ["ok", tx("c.qn.plan", "STOCKSHOCK's plan: best expected profit at this risk level")];
     const d = q - w.q, dd = (d > 0 ? "+" : "−") + Math.abs(d);
-    if (q > (w.p90 ?? Infinity)) return ["hi", T("c.qn.hi", "{d} vs plan · above the 1-in-10 high ({h}): expect unsold {u}", { d: dd, h: w.p90, u: UNIT_OF(w) })];
-    if (q < (w.p10 ?? -1)) return ["lo", T("c.qn.lo", "{d} vs plan · below the 1-in-10 low ({l}): you will likely sell out and miss sales", { d: dd, l: w.p10 })];
-    return ["mid", T("c.qn.mid", "{d} vs plan · inside the likely range ({l}–{h})", { d: dd, l: w.p10, h: w.p90 })];
+    if (q > (w.p90 ?? Infinity)) return ["hi", tx("c.qn.hi", "{d} vs plan · above the 1-in-10 high ({h}): expect unsold {u}", { d: dd, h: w.p90, u: UNIT_OF(w) })];
+    if (q < (w.p10 ?? -1)) return ["lo", tx("c.qn.lo", "{d} vs plan · below the 1-in-10 low ({l}): you will likely sell out and miss sales", { d: dd, l: w.p10 })];
+    return ["mid", tx("c.qn.mid", "{d} vs plan · inside the likely range ({l}–{h})", { d: dd, l: w.p10, h: w.p90 })];
   }
-  let UNIT_OF = () => T("c.u.units", "units");
+  let UNIT_OF = () => tx("c.u.units", "units");
   function renderPlanList() {
     const m = cur(), wi = m.week;
     $("#planList").innerHTML = visibleProducts().map((p, k) => {
       const pi = m.plan.products.indexOf(p), x = p.weeks[wi], qSel = qGet(m, pi, wi, x), o = orderFor(p, x, qSel), booked = Orders.has(Orders.key(o)), sg = SEG[p.segment] || SEG.leisure;
       return `<div class="line${booked ? " booked" : ""}" style="animation-delay:${k * 50}ms">
-        <div><b>${ICON[p.kind]} ${esc(p.name)}</b><small>${T("c.costWeek", "{p} cost this week", { p: inr(x.unit_cost) })}</small><span class="segtag" style="background:color-mix(in srgb,var(${sg[1]}) 18%,transparent);color:var(${sg[1]})">${sg[0]}</span></div>
+        <div><b>${ICON[p.kind]} ${esc(p.name)}</b><small>${tx("c.costWeek", "{p} cost this week", { p: inr(x.unit_cost) })}</small><span class="segtag" style="background:color-mix(in srgb,var(${sg[1]}) 18%,transparent);color:var(${sg[1]})">${sg[0]}</span></div>
         <span class="badge ${x.action}">${ACT[x.action] || x.action}</span>
-        <div class="qty">${qPicker(m, p, pi, wi, x, booked)}<small>${T("c.sell", "sell")} ${inr(x.sell_price)} <span class="${x.price_change_pct > 0 ? "up-t" : x.price_change_pct < 0 ? "down-t" : ""}">${x.price_change_pct ? (x.price_change_pct > 0 ? "+" : "") + x.price_change_pct + "%" : T("c.rateCard", "rate card")}</span> · ${T("c.cancelN", "~{n} cancel", { n: x.cancellations })}</small></div>
+        <div class="qty">${qPicker(m, p, pi, wi, x, booked)}<small>${tx("c.sell", "sell")} ${inr(x.sell_price)} <span class="${x.price_change_pct > 0 ? "up-t" : x.price_change_pct < 0 ? "down-t" : ""}">${x.price_change_pct ? (x.price_change_pct > 0 ? "+" : "") + x.price_change_pct + "%" : tx("c.rateCard", "rate card")}</span> · ${tx("c.cancelN", "~{n} cancel", { n: x.cancellations })}</small></div>
         <div class="why">${esc(x.reason)}<div class="chips">${(x.drivers || []).map((c) => `<span class="chip${c === x.festival ? " fest" : ""}">${esc(c)}</span>`).join("")}</div></div>
-        <button class="bk${booked ? " done" : ""}" type="button" data-p="${pi}" ${qSel <= 0 || booked ? "disabled" : ""}>${booked ? "✓ " + T("c.booked", "Booked") : qSel > 0 ? T("c.bookN", "Book {n} · {p}", { n: qSel, p: inr(qSel * x.unit_cost) }) : T("c.nothingBook", "Nothing to book")}</button></div>`;
+        <button class="bk${booked ? " done" : ""}" type="button" data-p="${pi}" ${qSel <= 0 || booked ? "disabled" : ""}>${booked ? "✓ " + tx("c.booked", "Booked") : qSel > 0 ? tx("c.bookN", "Book {n} · {p}", { n: qSel, p: inr(qSel * x.unit_cost) }) : tx("c.nothingBook", "Nothing to book")}</button></div>`;
     }).join("");
     $$("#planList .bk").forEach((b) => b.addEventListener("click", () => {
       const pi = +b.dataset.p, p = m.plan.products[pi], w = p.weeks[m.week], q = qGet(m, pi, m.week, w);
-      if (Orders.add(orderFor(p, w, q))) { Orders.save(); toast(T("c.t.booked", "Booked {n} {u} · {p}", { n: q, u: UNIT[p.kind], p: p.name }) + (q !== w.q ? " " + T("c.planSaid", "(plan said {n})", { n: w.q }) : "")); renderPlanList(); }
+      if (Orders.add(orderFor(p, w, q))) { Orders.save(); toast(tx("c.t.booked", "Booked {n} {u} · {p}", { n: q, u: UNIT[p.kind], p: p.name }) + (q !== w.q ? " " + tx("c.planSaid", "(plan said {n})", { n: w.q }) : "")); renderPlanList(); }
     }));
     $$("#planList .qpick").forEach(wireQPick);
   }
   function qPicker(m, p, pi, wi, w, booked) {
     const q = qGet(m, pi, wi, w), [cls, note] = qNote(w, q), cap = qCap(w);
     const pre = [["plan", w.q], ["likely", w.p50], ["safe", w.p90], ["today", w.q_today]].filter(([, v]) => v != null)
-      .map(([k, v]) => `<button type="button" class="qp${v === q ? " on" : ""}" data-q="${v}" title="${T("c.qt." + k, { plan: "STOCKSHOCK's recommendation", likely: "Most likely demand (P50)", safe: "Cover 9 in 10 futures (P90)", today: "What today's rule would buy" }[k])}">${T("c.qp." + k, { plan: "Plan", likely: "Likely", safe: "Safe", today: "Today" }[k])} ${v}</button>`).join("");
+      .map(([k, v]) => `<button type="button" class="qp${v === q ? " on" : ""}" data-q="${v}" title="${tx("c.qt." + k, { plan: "STOCKSHOCK's recommendation", likely: "Most likely demand (P50)", safe: "Cover 9 in 10 futures (P90)", today: "What today's rule would buy" }[k])}">${tx("c.qp." + k, { plan: "Plan", likely: "Likely", safe: "Safe", today: "Today" }[k])} ${v}</button>`).join("");
     return `<div class="qpick${booked ? " locked" : ""}" data-p="${pi}" data-w="${wi}">
-      <div class="qrow"><button type="button" class="qd" data-d="-1" aria-label="${T("c.buyLess", "Buy less")}" ${booked ? "disabled" : ""}>−</button>
-      <input class="qn" type="number" inputmode="numeric" min="0" max="${cap}" step="1" value="${q}" aria-label="${T("c.qtyBuy", "Quantity to buy")}" ${booked ? "disabled" : ""}>
-      <button type="button" class="qd" data-d="1" aria-label="${T("c.buyMore", "Buy more")}" ${booked ? "disabled" : ""}>+</button><span class="qu">${UNIT[p.kind]}</span></div>
-      <input class="qr" type="range" min="0" max="${cap}" step="1" value="${q}" aria-label="${T("c.qtySlider", "Quantity slider")}" ${booked ? "disabled" : ""} style="--lo:${(100 * (w.p10 || 0)) / cap}%;--hi:${(100 * (w.p90 || 0)) / cap}%;--rec:${(100 * w.q) / cap}%">
+      <div class="qrow"><button type="button" class="qd" data-d="-1" aria-label="${tx("c.buyLess", "Buy less")}" ${booked ? "disabled" : ""}>−</button>
+      <input class="qn" type="number" inputmode="numeric" min="0" max="${cap}" step="1" value="${q}" aria-label="${tx("c.qtyBuy", "Quantity to buy")}" ${booked ? "disabled" : ""}>
+      <button type="button" class="qd" data-d="1" aria-label="${tx("c.buyMore", "Buy more")}" ${booked ? "disabled" : ""}>+</button><span class="qu">${UNIT[p.kind]}</span></div>
+      <input class="qr" type="range" min="0" max="${cap}" step="1" value="${q}" aria-label="${tx("c.qtySlider", "Quantity slider")}" ${booked ? "disabled" : ""} style="--lo:${(100 * (w.p10 || 0)) / cap}%;--hi:${(100 * (w.p90 || 0)) / cap}%;--rec:${(100 * w.q) / cap}%">
       <div class="qpre">${pre}</div>
       <small class="qnote ${cls}">${esc(note)}</small></div>`;
   }
@@ -620,9 +620,9 @@
     const set = (v, src) => {
       v = Math.max(0, Math.min(cap, Math.round(+v || 0))); (m.qty ||= {})[qKey(pi, wi)] = v;
       if (src !== num) num.value = v; if (src !== rng) rng.value = v;
-      const [cls, tx] = qNote(w, v); note.className = "qnote " + cls; note.textContent = tx;
+      const [cls, qtx] = qNote(w, v); note.className = "qnote " + cls; note.textContent = qtx;
       box.querySelectorAll(".qp").forEach((b) => b.classList.toggle("on", +b.dataset.q === v));
-      if (!bk.classList.contains("done")) { bk.disabled = v <= 0; bk.textContent = v > 0 ? T("c.bookN", "Book {n} · {p}", { n: v, p: inr(v * w.unit_cost) }) : T("c.nothingBook", "Nothing to book"); }
+      if (!bk.classList.contains("done")) { bk.disabled = v <= 0; bk.textContent = v > 0 ? tx("c.bookN", "Book {n} · {p}", { n: v, p: inr(v * w.unit_cost) }) : tx("c.nothingBook", "Nothing to book"); }
       if (window.SS_SND) SS_SND.tick(0.35);
     };
     box.querySelectorAll(".qd").forEach((b) => b.addEventListener("click", () => set((+num.value || 0) + (+b.dataset.d) * qStep(w))));
@@ -633,15 +633,15 @@
   function bookMany(test) {
     const m = cur(); let n = 0, sum = 0;
     visibleProducts().forEach((p) => { const pi = m.plan.products.indexOf(p); p.weeks.forEach((w, wi) => { const q = qGet(m, pi, wi, w); if (q > 0 && test(p, w, wi)) { const o = orderFor(p, w, q); if (Orders.add(o)) { n++; sum += o.total; } } }); });
-    if (!n) return toast(T("c.t.already", "Already booked — nothing new to add"));
-    Orders.save(); renderPlanList(); toast(T("c.t.linesBooked", "{n} lines booked · {p}", { n, p: inr(sum) }));
+    if (!n) return toast(tx("c.t.already", "Already booked — nothing new to add"));
+    Orders.save(); renderPlanList(); toast(tx("c.t.linesBooked", "{n} lines booked · {p}", { n, p: inr(sum) }));
   }
   function renderDonut() {
     const by = {}; visibleProducts().forEach((p) => { by[p.segment] = (by[p.segment] || 0) + p.weeks.reduce((a, w) => a + w.q * w.unit_cost, 0); });
     const tot = Object.values(by).reduce((a, b) => a + b, 0) || 1, R = 80, C = 2 * Math.PI * R, rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
     let off = 0, g = `<circle cx="110" cy="110" r="${R}" fill="none" stroke="${css("--line")}" stroke-width="26"/>`;
     rows.forEach(([k, v]) => { const len = (v / tot) * C; g += `<circle class="donut-arc" cx="110" cy="110" r="${R}" fill="none" stroke="var(${(SEG[k] || SEG.leisure)[1]})" stroke-width="26" stroke-dasharray="0 ${C}" data-d="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 110 110)"/>`; off += len; });
-    g += `<text x="110" y="104" text-anchor="middle" style="font:800 21px var(--display);fill:var(--fg)">${inr(tot)}</text><text x="110" y="126" text-anchor="middle">${T("c.prebuy", "pre-buy spend")}</text>`;
+    g += `<text x="110" y="104" text-anchor="middle" style="font:800 21px var(--display);fill:var(--fg)">${inr(tot)}</text><text x="110" y="126" text-anchor="middle">${tx("c.prebuy", "pre-buy spend")}</text>`;
     $("#donut").innerHTML = g; setTimeout(() => $$("#donut .donut-arc").forEach((a) => a.setAttribute("stroke-dasharray", a.dataset.d)), 40);
     $("#segList").innerHTML = rows.map(([k, v]) => `<div class="seg-row"><i style="background:var(${(SEG[k] || SEG.leisure)[1]})"></i><span>${(SEG[k] || SEG.leisure)[0]}</span><b>${inr(v)} · ${Math.round((v / tot) * 100)}%</b></div>`).join("");
   }
@@ -654,36 +654,36 @@
     let g = "";
     for (let k = 0; k <= 4; k++) { const v = y0 + ((y1 - y0) * k) / 4; g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${inr(v)}</text>`; }
     for (let k = 0; k <= 4; k++) { const v = x0 + ((x1 - x0) * k) / 4; g += `<text x="${X(v)}" y="${H - B + 18}" text-anchor="middle">${PL(v)}</text>`; }
-    g += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">${T("c.axisX", "Worst 5% of outcomes → more risk")}</text><text transform="translate(16 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${T("c.expProfit", "Expected profit")}</text>`;
+    g += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">${tx("c.axisX", "Worst 5% of outcomes → more risk")}</text><text transform="translate(16 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${tx("c.expProfit", "Expected profit")}</text>`;
     const fp = pts.map((p) => [X(p[0]), Y(p[1])]);
-    if (fp.length > 1) { const mid = fp[Math.floor((fp.length - 1) / 2)]; g += `<path class="draw" style="--len:${lineLen(fp)}" d="${pathOf(fp)}" fill="none" stroke="${css("--cyan")}" stroke-width="3"/><text x="${mid[0] + 10}" y="${mid[1] + 26}" style="fill:${css("--cyan")};font-weight:800">${T("c.bestPlans", "Best possible plans ↗")}</text>`; }
+    if (fp.length > 1) { const mid = fp[Math.floor((fp.length - 1) / 2)]; g += `<path class="draw" style="--len:${lineLen(fp)}" d="${pathOf(fp)}" fill="none" stroke="${css("--cyan")}" stroke-width="3"/><text x="${mid[0] + 10}" y="${mid[1] + 26}" style="fill:${css("--cyan")};font-weight:800">${tx("c.bestPlans", "Best possible plans ↗")}</text>`; }
     g += fp.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${css("--cyan")}"/>`).join("");
-    g += `<circle cx="${X(today[0])}" cy="${Y(today[1])}" r="9" fill="${css("--pink")}" stroke="#fff" stroke-width="2"/><text x="${X(today[0])}" y="${Y(today[1]) + 26}" text-anchor="middle" style="fill:${css("--pink")};font-weight:800">${T("c.todayRule", "Today's rule")}</text>`;
+    g += `<circle cx="${X(today[0])}" cy="${Y(today[1])}" r="9" fill="${css("--pink")}" stroke="#fff" stroke-width="2"/><text x="${X(today[0])}" y="${Y(today[1]) + 26}" text-anchor="middle" style="fill:${css("--pink")};font-weight:800">${tx("c.todayRule", "Today's rule")}</text>`;
     for (const k of ["careful", "balanced", "bold"]) { const p = rp[k]; if (!p) continue; const on = k === m.risk, x = X(p.worst5_loss), y = Y(p.expected_profit);
-      g += `<circle cx="${x}" cy="${y}" r="${on ? 10 : 6}" fill="var(${RISK_COL[k]})" stroke="${css("--ink")}" stroke-width="2"/><text x="${x}" y="${y - (on ? 16 : 11)}" text-anchor="middle" style="fill:var(${RISK_COL[k]});font-weight:${on ? 900 : 700}">${on ? "★ " : ""}${T("c." + k, k[0].toUpperCase() + k.slice(1))}</text>`; }
+      g += `<circle cx="${x}" cy="${y}" r="${on ? 10 : 6}" fill="var(${RISK_COL[k]})" stroke="${css("--ink")}" stroke-width="2"/><text x="${x}" y="${y - (on ? 16 : 11)}" text-anchor="middle" style="fill:var(${RISK_COL[k]});font-weight:${on ? 900 : 700}">${on ? "★ " : ""}${tx("c." + k, k[0].toUpperCase() + k.slice(1))}</text>`; }
     if (rp[m.risk]) g += `<line x1="${X(today[0])}" y1="${Y(today[1])}" x2="${X(rp[m.risk].worst5_loss)}" y2="${Y(rp[m.risk].expected_profit)}" stroke="#fff" stroke-opacity=".5" stroke-dasharray="4 5"/>`;
     $("#frontierChart").innerHTML = g;
-    $("#frontierNote").textContent = rp[m.risk] ? T("c.yourPlan", "Your {r} plan: {a} expected vs {b} with today's rule.", { r: T("c." + m.risk, m.risk).toLocaleLowerCase(), a: inr(rp[m.risk].expected_profit), b: inr(f.today.expected_profit) }) : "";
+    $("#frontierNote").textContent = rp[m.risk] ? tx("c.yourPlan", "Your {r} plan: {a} expected vs {b} with today's rule.", { r: tx("c." + m.risk, m.risk).toLocaleLowerCase(), a: inr(rp[m.risk].expected_profit), b: inr(f.today.expected_profit) }) : "";
   }
 
   // ---------- overview + orders ----------
   function orderKpis(el, list) {
     const live = list.filter((o) => o.status !== "cancelled"), pend = live.filter((o) => o.status === "pending"), conf = live.filter((o) => o.status === "confirmed");
-    const cards = [["--volt", T("c.pending", "Pending lines"), pend.length, (x) => Math.round(x), T("c.reserved", "{p} reserved", { p: inr(pend.reduce((a, o) => a + o.total, 0)) })],
-      ["--good", T("c.confirmed", "Confirmed"), conf.reduce((a, o) => a + o.total, 0), inr, T("c.placed", "{n} lines placed", { n: conf.length })],
-      ["--violet", T("c.unitsBooked", "Units booked"), live.reduce((a, o) => a + o.qty, 0), (x) => Math.round(x).toLocaleString("en-IN"), T("c.nsp", "nights, seats and passes")],
-      ["--cyan", T("c.dests", "Destinations"), new Set(live.map((o) => o.where)).size, (x) => Math.round(x), T("c.modsUsed", "{n} modules used", { n: new Set(live.map((o) => o.mod)).size })]];
+    const cards = [["--volt", tx("c.pending", "Pending lines"), pend.length, (x) => Math.round(x), tx("c.reserved", "{p} reserved", { p: inr(pend.reduce((a, o) => a + o.total, 0)) })],
+      ["--good", tx("c.confirmed", "Confirmed"), conf.reduce((a, o) => a + o.total, 0), inr, tx("c.placed", "{n} lines placed", { n: conf.length })],
+      ["--violet", tx("c.unitsBooked", "Units booked"), live.reduce((a, o) => a + o.qty, 0), (x) => Math.round(x).toLocaleString("en-IN"), tx("c.nsp", "nights, seats and passes")],
+      ["--cyan", tx("c.dests", "Destinations"), new Set(live.map((o) => o.where)).size, (x) => Math.round(x), tx("c.modsUsed", "{n} modules used", { n: new Set(live.map((o) => o.mod)).size })]];
     el.innerHTML = cards.map((c, i) => `<div class="kpi st" style="--c:var(${c[0]});animation-delay:${i * 50}ms"><div class="k">${c[1]}</div><div class="v" id="${el.id}${i}">0</div><div class="d">${c[4]}</div></div>`).join("");
     cards.forEach((c, i) => countUp($(`#${el.id}${i}`), c[2], c[3]));
   }
   function renderOverview() {
     const h = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false });
-    const gr = $("#ovGreet"); if (gr) gr.textContent = h < 12 ? T("c.gm", "Good morning. What are we pre-buying?") : h < 17 ? T("c.ga", "Good afternoon. What are we pre-buying?") : T("c.ge", "Good evening. What are we pre-buying?");   // a heading decode can flatten the span
+    const gr = $("#ovGreet"); if (gr) gr.textContent = h < 12 ? tx("c.gm", "Good morning. What are we pre-buying?") : h < 17 ? tx("c.ga", "Good afternoon. What are we pre-buying?") : tx("c.ge", "Good evening. What are we pre-buying?");   // a heading decode can flatten the span
     orderKpis($("#ovKpis"), Orders.list);
     const recent = Orders.list.filter((o) => o.status !== "cancelled").slice(0, 5);
-    $("#ovOrders").innerHTML = recent.length ? `<table class="orders"><tbody>${recent.map((o) => `<tr><td>${ICON[o.kind]} <b>${esc(o.item)}</b><br><small class="muted">${esc(o.where)}</small></td><td>${fmtDate(o.week)}</td><td class="r">${o.qty} ${UNIT[o.kind] || o.unit}</td><td class="r">${inr(o.total)}</td><td><span class="st-chip ${o.status}">${T("c.st." + o.status, o.status)}</span></td></tr>`).join("")}</tbody></table>`
-      : `<div class="empty">${T("c.noOrders", "No orders yet. Open Flights, Hotels or Experiences and press Book on any line.")}</div>`;
-    if (recent.some((o) => o.demo)) $("#ovOrders").insertAdjacentHTML("beforeend", `<p class="muted" style="font-size:12px;margin:8px 2px 0">${T("c.demoNote", "Demo account: these sample orders were booked from the engine's real plans so every screen has data. Booking history is simulated.")}</p>`);
+    $("#ovOrders").innerHTML = recent.length ? `<table class="orders"><tbody>${recent.map((o) => `<tr><td>${ICON[o.kind]} <b>${esc(o.item)}</b><br><small class="muted">${esc(o.where)}</small></td><td>${fmtDate(o.week)}</td><td class="r">${o.qty} ${UNIT[o.kind] || o.unit}</td><td class="r">${inr(o.total)}</td><td><span class="st-chip ${o.status}">${tx("c.st." + o.status, o.status)}</span></td></tr>`).join("")}</tbody></table>`
+      : `<div class="empty">${tx("c.noOrders", "No orders yet. Open Flights, Hotels or Experiences and press Book on any line.")}</div>`;
+    if (recent.some((o) => o.demo)) $("#ovOrders").insertAdjacentHTML("beforeend", `<p class="muted" style="font-size:12px;margin:8px 2px 0">${tx("c.demoNote", "Demo account: these sample orders were booked from the engine's real plans so every screen has data. Booking history is simulated.")}</p>`);
     loadAlerts();
     // the old mini globe was replaced by the live opportunity map (ovmap.js)
     if ($("#miniGlobe")) { if (!globeMini) globeMini = new Globe($("#miniGlobe"), { dot: 1.3, arcs: true }); else globeMini.loop(); }
@@ -692,19 +692,19 @@
   function renderOrders() {
     orderKpis($("#ordKpis"), Orders.list);
     const list = Orders.list.filter((o) => ordFilter === "all" || o.mod === ordFilter);
-    $("#ordBody").innerHTML = list.length ? list.map((o, i) => `<tr style="animation-delay:${Math.min(i, 12) * 40}ms"><td class="mono">${o.id}</td><td>${ICON[o.kind]} <b>${esc(o.item)}</b></td><td>${flag(o.cc)} ${esc(o.where)}</td><td>${fmtDate(o.week)}</td><td class="r">${o.qty} ${UNIT[o.kind] || o.unit}</td><td class="r">${o.sell_price ? inr(o.sell_price) : "—"}</td><td class="r">${inr(o.total)}</td><td><span class="st-chip ${o.status}">${T("c.st." + o.status, o.status)}</span></td>
-      <td class="r">${o.status === "pending" ? `<button class="mini-btn" data-a="confirm" data-id="${o.id}">${T("c.confirm", "Confirm")}</button><button class="mini-btn" data-a="cancel" data-id="${o.id}">${T("c.cancel", "Cancel")}</button>` : o.status === "confirmed" ? `<button class="mini-btn" data-a="cancel" data-id="${o.id}">${T("c.cancel", "Cancel")}</button>` : ""}</td></tr>`).join("")
-      : `<tr><td colspan="9"><div class="empty">${T("c.ordEmpty", "Nothing here yet. Book lines from any module and they land here.")}</div></td></tr>`;
+    $("#ordBody").innerHTML = list.length ? list.map((o, i) => `<tr style="animation-delay:${Math.min(i, 12) * 40}ms"><td class="mono">${o.id}</td><td>${ICON[o.kind]} <b>${esc(o.item)}</b></td><td>${flag(o.cc)} ${esc(o.where)}</td><td>${fmtDate(o.week)}</td><td class="r">${o.qty} ${UNIT[o.kind] || o.unit}</td><td class="r">${o.sell_price ? inr(o.sell_price) : "—"}</td><td class="r">${inr(o.total)}</td><td><span class="st-chip ${o.status}">${tx("c.st." + o.status, o.status)}</span></td>
+      <td class="r">${o.status === "pending" ? `<button class="mini-btn" data-a="confirm" data-id="${o.id}">${tx("c.confirm", "Confirm")}</button><button class="mini-btn" data-a="cancel" data-id="${o.id}">${tx("c.cancel", "Cancel")}</button>` : o.status === "confirmed" ? `<button class="mini-btn" data-a="cancel" data-id="${o.id}">${tx("c.cancel", "Cancel")}</button>` : ""}</td></tr>`).join("")
+      : `<tr><td colspan="9"><div class="empty">${tx("c.ordEmpty", "Nothing here yet. Book lines from any module and they land here.")}</div></td></tr>`;
   }
   function bindOrders() {
     $("#ordBody").addEventListener("click", (e) => {
       const b = e.target.closest(".mini-btn"); if (!b) return;
       const o = Orders.list.find((x) => x.id === b.dataset.id); if (!o) return;
       o.status = b.dataset.a === "confirm" ? "confirmed" : "cancelled"; Orders.save(); renderOrders();
-      toast(o.status === "confirmed" ? T("c.t.oConf", "{id} confirmed", { id: o.id }) : T("c.t.oCanc", "{id} cancelled", { id: o.id }));
+      toast(o.status === "confirmed" ? tx("c.t.oConf", "{id} confirmed", { id: o.id }) : tx("c.t.oCanc", "{id} cancelled", { id: o.id }));
     });
     $$("#ordFilter .tab").forEach((t) => t.addEventListener("click", () => { ordFilter = t.dataset.f; $$("#ordFilter .tab").forEach((x) => x.setAttribute("aria-selected", x === t)); renderOrders(); }));
-    $("#confirmAll").addEventListener("click", () => { let n = 0; Orders.list.forEach((o) => { if (o.status === "pending" && (ordFilter === "all" || o.mod === ordFilter)) { o.status = "confirmed"; n++; } }); Orders.save(); renderOrders(); toast(n ? T("c.t.linesConf", "{n} lines confirmed", { n }) : T("c.t.noPending", "Nothing pending")); });
+    $("#confirmAll").addEventListener("click", () => { let n = 0; Orders.list.forEach((o) => { if (o.status === "pending" && (ordFilter === "all" || o.mod === ordFilter)) { o.status = "confirmed"; n++; } }); Orders.save(); renderOrders(); toast(n ? tx("c.t.linesConf", "{n} lines confirmed", { n }) : tx("c.t.noPending", "Nothing pending")); });
     $("#clearCancelled").addEventListener("click", () => { Orders.list = Orders.list.filter((o) => o.status !== "cancelled"); Orders.save(); renderOrders(); });
   }
 
@@ -716,13 +716,13 @@
   const sgn = (v, unit = "%") => `<span class="${v > 0 ? "up-t" : v < 0 ? "down-t" : ""}">${v > 0 ? "+" : ""}${v}${unit}</span>`;
   function renderSignals() {
     const s = cur().plan.signals, pi = s.price_idx, pavg = Math.round((pi.reduce((a, b) => a + b, 0) / pi.length - 1) * 100);
-    $("#signals").innerHTML = `<div class="card-head"><h4>${T("c.sig.h", "Market signals")}</h4><span class="muted small">${T("c.sig.sub", "what the engine is reading for this {n}-week window", { n: cur().plan.weeks })}</span></div><div class="sig-grid">
-      <div class="sig"><span>${T("c.sig.sm", "Search momentum")}</span><b>${sgn(s.search_momentum)}</b><small>${T("c.sig.smd", "searches vs same weeks last year")}</small></div>
-      <div class="sig"><span>${T("c.sig.ltb", "Look-to-book")}</span><b>${s.look_to_book}</b><small>${T("c.sig.ltbd", "searches per booking · {v} vs LY", { v: sgn(s.ltb_change) })}</small></div>
-      <div class="sig"><span>${T("c.sig.cn", "Cancellations")}</span><b>${s.cancel_rate}%</b><small>${T("c.sig.cnd", "of bookings cancel; netted out of demand")}</small></div>
-      <div class="sig"><span>${T("c.sig.so", "Sell-outs last year")}</span><b>${T("c.nwk", "{n} wk", { n: s.sold_out_weeks_ly })}</b><small>${T("c.sig.sod", "weeks the market ran out in this window")}</small></div>
-      <div class="sig"><span>${T("c.sig.bp", "Buy price index")}</span><b>${sgn(pavg)}</b><small>${T("c.sig.bpd", "vs yearly average, week by week")}</small>${spark(pi, css("--volt"))}</div>
-      <div class="sig"><span>${T("c.sig.rp", "Recommended price")}</span><b>${sgn(s.avg_price_change)}</b><small>${T("c.sig.rpd", "average vs rate card")}</small></div></div>`;
+    $("#signals").innerHTML = `<div class="card-head"><h4>${tx("c.sig.h", "Market signals")}</h4><span class="muted small">${tx("c.sig.sub", "what the engine is reading for this {n}-week window", { n: cur().plan.weeks })}</span></div><div class="sig-grid">
+      <div class="sig"><span>${tx("c.sig.sm", "Search momentum")}</span><b>${sgn(s.search_momentum)}</b><small>${tx("c.sig.smd", "searches vs same weeks last year")}</small></div>
+      <div class="sig"><span>${tx("c.sig.ltb", "Look-to-book")}</span><b>${s.look_to_book}</b><small>${tx("c.sig.ltbd", "searches per booking · {v} vs LY", { v: sgn(s.ltb_change) })}</small></div>
+      <div class="sig"><span>${tx("c.sig.cn", "Cancellations")}</span><b>${s.cancel_rate}%</b><small>${tx("c.sig.cnd", "of bookings cancel; netted out of demand")}</small></div>
+      <div class="sig"><span>${tx("c.sig.so", "Sell-outs last year")}</span><b>${tx("c.nwk", "{n} wk", { n: s.sold_out_weeks_ly })}</b><small>${tx("c.sig.sod", "weeks the market ran out in this window")}</small></div>
+      <div class="sig"><span>${tx("c.sig.bp", "Buy price index")}</span><b>${sgn(pavg)}</b><small>${tx("c.sig.bpd", "vs yearly average, week by week")}</small>${spark(pi, css("--volt"))}</div>
+      <div class="sig"><span>${tx("c.sig.rp", "Recommended price")}</span><b>${sgn(s.avg_price_change)}</b><small>${tx("c.sig.rpd", "average vs rate card")}</small></div></div>`;
   }
   function renderStress(sel, st, noteSel) {
     if (!st) return;
@@ -736,29 +736,29 @@
       const pts = st.map((x, i) => [X(i), Y(x[k])]);
       g += `<path class="draw" style="--len:${lineLen(pts)}" d="${pathOf(pts)}" fill="none" stroke="var(${c})" stroke-width="3"/>` + pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(${c})"/>`).join("");
     }
-    g += `<text x="${L + 6}" y="${T + 6}" style="fill:var(--cyan);font-weight:800">● STOCKSHOCK</text><text x="${L + 110}" y="${T + 6}" style="fill:var(--pink);font-weight:800">● ${T("c.todayRule", "Today's rule")}</text>`;
-    g += `<text x="${(L + W - R) / 2}" y="${H}" text-anchor="middle">${T("c.dvf", "demand vs forecast")}</text>`;
+    g += `<text x="${L + 6}" y="${T + 6}" style="fill:var(--cyan);font-weight:800">● STOCKSHOCK</text><text x="${L + 110}" y="${T + 6}" style="fill:var(--pink);font-weight:800">● ${tx("c.todayRule", "Today's rule")}</text>`;
+    g += `<text x="${(L + W - R) / 2}" y="${H}" text-anchor="middle">${tx("c.dvf", "demand vs forecast")}</text>`;
     $(sel).innerHTML = g;
-    if (noteSel) { const lo = st[0]; $(noteSel).innerHTML = T("c.stressNote", "If demand comes in 30% below forecast: STOCKSHOCK {a} vs {b} with today's rule ({c} vs {d} units unsold).", { a: inr(lo.stockshock), b: inr(lo.today), c: lo.stockshock_unsold, d: lo.today_unsold }); }
+    if (noteSel) { const lo = st[0]; $(noteSel).innerHTML = tx("c.stressNote", "If demand comes in 30% below forecast: STOCKSHOCK {a} vs {b} with today's rule ({c} vs {d} units unsold).", { a: inr(lo.stockshock), b: inr(lo.today), c: lo.stockshock_unsold, d: lo.today_unsold }); }
   }
   function renderPricing() {
     const ps = visibleProducts();
-    $("#pricing").innerHTML = `<div class="price-row muted small"><span>${T("c.product", "Product")}</span><span>${T("c.rateCardH", "Rate card")}</span><span>${T("c.recommended", "Recommended")}</span><span>${T("c.bpTiming", "Buy-price timing")}</span></div>` + ps.map((p) => {
+    $("#pricing").innerHTML = `<div class="price-row muted small"><span>${tx("c.product", "Product")}</span><span>${tx("c.rateCardH", "Rate card")}</span><span>${tx("c.recommended", "Recommended")}</span><span>${tx("c.bpTiming", "Buy-price timing")}</span></div>` + ps.map((p) => {
       const w = p.weeks, rc = w.reduce((a, x) => a + x.sell_list, 0) / w.length, rec = w.reduce((a, x) => a + x.sell_price, 0) / w.length, ch = Math.round((rec / rc - 1) * 100);
       const cheap = w.reduce((b, x) => (x.price_idx < b.price_idx ? x : b), w[0]);
-      return `<div class="price-row"><span>${ICON[p.kind]} ${esc(p.name)}</span><b>${inr(rc)}</b><b>${inr(rec)} ${sgn(ch)}</b><span class="small">${T("c.cheapest", "cheapest week to buy:")} <b>${fmtDate(cheap.week)}</b> (${sgn(Math.round((cheap.price_idx - 1) * 100))})</span></div>`;
-    }).join("") + `<p class="muted small" style="margin:10px 0 0">${T("c.priceNote", "Prices react to demand: peak weeks carry a premium, quiet weeks a discount to fill inventory. Cancellation rates: {r}.", { r: ps.map((p) => `${esc(p.name.split(" ")[0])} ${p.cancel_rate}%`).join(" · ") })}</p>`;
+      return `<div class="price-row"><span>${ICON[p.kind]} ${esc(p.name)}</span><b>${inr(rc)}</b><b>${inr(rec)} ${sgn(ch)}</b><span class="small">${tx("c.cheapest", "cheapest week to buy:")} <b>${fmtDate(cheap.week)}</b> (${sgn(Math.round((cheap.price_idx - 1) * 100))})</span></div>`;
+    }).join("") + `<p class="muted small" style="margin:10px 0 0">${tx("c.priceNote", "Prices react to demand: peak weeks carry a premium, quiet weeks a discount to fill inventory. Cancellation rates: {r}.", { r: ps.map((p) => `${esc(p.name.split(" ")[0])} ${p.cancel_rate}%`).join(" · ") })}</p>`;
   }
 
   // ---------- overview alerts ----------
   async function loadAlerts() {
     try {
       const r = await api("/radar?weeks=8&limit=8");
-      $("#ovAlerts").innerHTML = r.alerts.map((a, i) => `<div class="alert" style="animation-delay:${i * 50}ms"><span class="lv ${a.level}">${T("c.lv." + a.level, a.level.toUpperCase())}</span><span>${esc(a.text)}</span><a class="link" href="#/console/${a.kind === "flight" ? "flights" : a.kind === "hotel" ? "hotels" : "experiences"}" data-d="${a.dest_id}">${T("c.planArrow", "Plan →")}</a></div>`).join("") || `<div class="empty">${T("c.noAlerts", "No alerts right now.")}</div>`;
+      $("#ovAlerts").innerHTML = r.alerts.map((a, i) => `<div class="alert" style="animation-delay:${i * 50}ms"><span class="lv ${a.level}">${tx("c.lv." + a.level, a.level.toUpperCase())}</span><span>${esc(a.text)}</span><a class="link" href="#/console/${a.kind === "flight" ? "flights" : a.kind === "hotel" ? "hotels" : "experiences"}" data-d="${a.dest_id}">${tx("c.planArrow", "Plan →")}</a></div>`).join("") || `<div class="empty">${tx("c.noAlerts", "No alerts right now.")}</div>`;
       $("#ovTop").innerHTML = r.rows.slice(0, 6).map((x) => `<div class="hbar"><span>${flag(x.cc)} ${esc(x.dest)}</span><i><b style="width:${x.score}%;background:linear-gradient(90deg,var(--violet),var(--pink))"></b></i><em>${ICON[x.kind]} ${x.score}</em></div>`).join("");
       $$("#ovAlerts a[data-d]").forEach((a) => a.addEventListener("click", () => openFromRadar(a.dataset.d, a.getAttribute("href").split("/").pop())));
       prewarm([...new Set(r.rows.map((x) => x.dest_id))].slice(0, 5));
-    } catch { $("#ovAlerts").innerHTML = `<div class="empty">${T("c.alertsOff", "Alerts unavailable right now.")}</div>`; }
+    } catch { $("#ovAlerts").innerHTML = `<div class="empty">${tx("c.alertsOff", "Alerts unavailable right now.")}</div>`; }
   }
   function openFromRadar(destId, mod) {
     const d = (state.catalog?.destinations || []).find((x) => x.id === destId), m = state.m[mod];
@@ -778,23 +778,23 @@
       const b = e.target.closest("button[data-a]"); if (!b) return;
       const r = radar.rows[+b.dataset.i];
       if (b.dataset.a === "plan") { const mod = r.kind === "flight" ? "flights" : r.kind === "hotel" ? "hotels" : "experiences"; openFromRadar(r.dest_id, mod); location.hash = "#/console/" + mod; }
-      else { addPfDest({ id: r.dest_id, name: r.dest, cc: r.cc }); toast(T("c.t.addedPf", "{d} added to portfolio", { d: r.dest })); }
+      else { addPfDest({ id: r.dest_id, name: r.dest, cc: r.cc }); toast(tx("c.t.addedPf", "{d} added to portfolio", { d: r.dest })); }
     });
   }
   function renderRdExtra() { $("#rdExtra").innerHTML = radar.extra.map((x) => `<span class="chip">${flag(x.cc)} ${esc(x.name)}</span>`).join(""); }
   async function loadRadar() {
-    $("#rdStatus").innerHTML = `<i class="dot busy"></i><span>${T("c.scanning", "scanning…")}</span>`;
+    $("#rdStatus").innerHTML = `<i class="dot busy"></i><span>${tx("c.scanning", "scanning…")}</span>`;
     const ids = radar.extra.length ? [...(state.catalog?.destinations || []).map((d) => d.id), ...radar.extra.map((x) => x.id)].join(",") : "";
     try {
       const r = await api("/radar" + qs({ weeks: radar.weeks, limit: 30, ...(radar.kinds ? { kinds: radar.kinds } : {}), ...(ids ? { ids } : {}) }), { channel: "radar" });
       radar.rows = r.rows;
-      $("#rdStatus").innerHTML = `<i class="dot ok"></i><span>${T("c.scanned", "{n} destinations · {s}s", { n: r.scanned, s: r.seconds })}</span>`;
+      $("#rdStatus").innerHTML = `<i class="dot ok"></i><span>${tx("c.scanned", "{n} destinations · {s}s", { n: r.scanned, s: r.seconds })}</span>`;
       $("#rdBody").innerHTML = r.rows.map((x, i) => `<tr style="animation-delay:${Math.min(i, 14) * 35}ms"><td><div class="scorebar"><em>${x.score}</em><i><b style="width:${x.score}%"></b></i></div></td>
         <td>${flag(x.cc)} <b>${esc(x.dest)}</b><br><small class="muted">${esc(x.type)}</small></td><td>${ICON[x.kind]} ${esc(x.product)}</td><td>${fmtDate(x.best_week)}</td>
         <td class="r">${x.demand.toLocaleString("en-IN")}</td><td class="r">${sgn(x.search_momentum)}</td><td class="r">${x.sold_out_weeks || "—"}</td>
-        <td>${x.price_idx <= 0.97 ? '<span class="up-t">' + T("c.cheap", "cheap") + '</span>' : x.price_idx >= 1.08 ? '<span class="down-t">' + T("c.peak", "peak") + '</span>' : T("c.normal", "normal")} <small class="muted">${Math.round((x.price_idx - 1) * 100)}%</small></td>
+        <td>${x.price_idx <= 0.97 ? '<span class="up-t">' + tx("c.cheap", "cheap") + '</span>' : x.price_idx >= 1.08 ? '<span class="down-t">' + tx("c.peak", "peak") + '</span>' : tx("c.normal", "normal")} <small class="muted">${Math.round((x.price_idx - 1) * 100)}%</small></td>
         <td class="r">${x.margin_pct}%</td><td><div class="chips">${x.why.map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div></td>
-        <td class="r"><button class="mini-btn" data-a="plan" data-i="${i}">${T("c.plan", "Plan")}</button><button class="mini-btn" data-a="pf" data-i="${i}">+ ${T("mod.portfolio", "Portfolio")}</button></td></tr>`).join("") || `<tr><td colspan="11"><div class="empty">${T("c.noOpp", "No opportunities for this filter.")}</div></td></tr>`;
+        <td class="r"><button class="mini-btn" data-a="plan" data-i="${i}">${tx("c.plan", "Plan")}</button><button class="mini-btn" data-a="pf" data-i="${i}">+ ${tx("mod.portfolio", "Portfolio")}</button></td></tr>`).join("") || `<tr><td colspan="11"><div class="empty">${tx("c.noOpp", "No opportunities for this filter.")}</div></td></tr>`;
     } catch (e) { if (e.name !== "AbortError") $("#rdStatus").innerHTML = `<i class="dot err"></i><span>${esc(e.message)}</span>`; }
   }
 
@@ -803,19 +803,19 @@
     kinds: { flight: true, hotel: true, "activity,transfer": true }, weeks: 8, risk: "balanced", data: null };
   function addPfDest(d) {
     if (pf.dests.some((x) => x.id === d.id)) return;
-    if (pf.dests.length >= 8) return toast(T("c.t.max8", "Up to 8 destinations per portfolio"));
+    if (pf.dests.length >= 8) return toast(tx("c.t.max8", "Up to 8 destinations per portfolio"));
     pf.dests.push({ id: d.id, name: d.name, cc: d.cc || "" }); renderPfDests();
     if (state.mod === "portfolio") loadPortfolio(); else prewarm([d.id]);
   }
   function renderPfDests() {
-    $("#pfDests").innerHTML = pf.dests.map((d) => `<span class="dchip">${flag(d.cc)} ${esc(d.name)}<button type="button" data-id="${d.id}" aria-label="${T("c.remove", "Remove {n}", { n: esc(d.name) })}">×</button></span>`).join("") || '<span class="muted small">' + T("c.pfEmpty", "Add destinations to build a portfolio.") + '</span>';
+    $("#pfDests").innerHTML = pf.dests.map((d) => `<span class="dchip">${flag(d.cc)} ${esc(d.name)}<button type="button" data-id="${d.id}" aria-label="${tx("c.remove", "Remove {n}", { n: esc(d.name) })}">×</button></span>`).join("") || '<span class="muted small">' + tx("c.pfEmpty", "Add destinations to build a portfolio.") + '</span>';
   }
   function bindPortfolio() {
     const upd = () => { pf.budget = Math.max(1, +$("#pfBudget").value || 1) * +$("#pfUnit").value; $("#pfOut").textContent = inr(pf.budget); clearTimeout(upd.t); upd.t = setTimeout(loadPortfolio, 400); };
     $("#pfBudget").addEventListener("input", upd); $("#pfUnit").addEventListener("change", upd);
     bindSearch($("#pfAdd"), $("#pfAddSug"), (r) => { $("#pfAdd").value = ""; addPfDest({ id: r.id, name: r.name, cc: r.cc }); });
     $("#pfDests").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (!b) return; pf.dests = pf.dests.filter((d) => d.id !== b.dataset.id); renderPfDests(); loadPortfolio(); });
-    $$("#pfKinds .fchip").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.k; if (Object.values(pf.kinds).filter(Boolean).length === 1 && pf.kinds[k]) return toast(T("c.t.oneKind", "Keep at least one product type")); pf.kinds[k] = !pf.kinds[k]; b.setAttribute("aria-pressed", pf.kinds[k]); loadPortfolio(); }));
+    $$("#pfKinds .fchip").forEach((b) => b.addEventListener("click", () => { const k = b.dataset.k; if (Object.values(pf.kinds).filter(Boolean).length === 1 && pf.kinds[k]) return toast(tx("c.t.oneKind", "Keep at least one product type")); pf.kinds[k] = !pf.kinds[k]; b.setAttribute("aria-pressed", pf.kinds[k]); loadPortfolio(); }));
     $$("#pfWeeks button").forEach((b) => b.addEventListener("click", () => { pf.weeks = +b.dataset.v; $$("#pfWeeks button").forEach((x) => x.setAttribute("aria-checked", x === b)); loadPortfolio(); }));
     $$("#pfRisk button").forEach((b) => b.addEventListener("click", () => setPfRisk(b.dataset.v)));
     $("#pfRiskGrid").addEventListener("click", (e) => { const b = e.target.closest(".rk"); if (b) setPfRisk(b.dataset.v); });
@@ -823,21 +823,21 @@
       try {
         const r = await api("/radar?weeks=" + pf.weeks + "&limit=30"), seen = new Set();
         r.rows.forEach((x) => { if (seen.size < 5 && !seen.has(x.dest_id)) { seen.add(x.dest_id); if (!pf.dests.some((d) => d.id === x.dest_id) && pf.dests.length < 8) pf.dests.push({ id: x.dest_id, name: x.dest, cc: x.cc }); } });
-        renderPfDests(); loadPortfolio(); toast(T("c.t.radarAdded", "Radar's top destinations added"));
-      } catch { toast(T("c.t.radarOff", "Radar unavailable")); }
+        renderPfDests(); loadPortfolio(); toast(tx("c.t.radarAdded", "Radar's top destinations added"));
+      } catch { toast(tx("c.t.radarOff", "Radar unavailable")); }
     });
     $("#pfBookAll").addEventListener("click", () => {
       if (!pf.data) return; let n = 0, sum = 0;
       pf.data.lines.forEach((l, i) => { const o = pfOrder(l, i); if (o.qty > 0 && Orders.add(o)) { n++; sum += o.total; } });
-      if (!n) return toast(T("c.t.already1", "Already booked")); Orders.save(); renderPfLines(); toast(T("c.t.linesBooked", "{n} lines booked · {p}", { n, p: inr(sum) }));
+      if (!n) return toast(tx("c.t.already1", "Already booked")); Orders.save(); renderPfLines(); toast(tx("c.t.linesBooked", "{n} lines booked · {p}", { n, p: inr(sum) }));
     });
     const pfSet = (i, v) => { const l = pf.data.lines[i]; v = Math.max(0, Math.round(+v || 0)); (pf.qty ||= {})[l.dest + "|" + l.product + "|" + l.week] = v; const tr = $(`#pfLines .qn[data-i="${i}"]`); if (tr && +tr.value !== v) tr.value = v; if (window.SS_SND) SS_SND.tick(0.35); };
     $("#pfLines").addEventListener("input", (e) => { const n = e.target.closest(".qn"); if (n) pfSet(+n.dataset.i, n.value); });
     $("#pfLines").addEventListener("click", (e) => {
       const d = e.target.closest(".qd[data-pd]"); if (d) { const i = +d.dataset.i, l = pf.data.lines[i]; pfSet(i, pfQ(l, i) + (+d.dataset.pd) * Math.max(1, Math.round(l.q / 20 || 1))); return; }
       const b = e.target.closest(".bk"); if (!b) return; const i = +b.dataset.i, l = pf.data.lines[i], q = pfQ(l, i);
-      if (q <= 0) return toast(T("c.t.qty0", "Set a quantity above 0 first"));
-      if (Orders.add(pfOrder(l, i))) { Orders.save(); renderPfLines(); toast(T("c.t.bookedPf", "Booked {n} · {p}", { n: q, p: l.product }) + (q !== l.q ? " " + T("c.planSaid", "(plan said {n})", { n: l.q }) : "")); }
+      if (q <= 0) return toast(tx("c.t.qty0", "Set a quantity above 0 first"));
+      if (Orders.add(pfOrder(l, i))) { Orders.save(); renderPfLines(); toast(tx("c.t.bookedPf", "Booked {n} · {p}", { n: q, p: l.product }) + (q !== l.q ? " " + tx("c.planSaid", "(plan said {n})", { n: l.q }) : "")); }
     });
   }
   function setPfRisk(v) { pf.risk = v; $$("#pfRisk button").forEach((x) => x.setAttribute("aria-checked", x.dataset.v === v)); loadPortfolio(); }
@@ -846,26 +846,26 @@
   async function loadPortfolio() {
     if (!pf.dests.length) { $("#pfStatus").innerHTML = ""; return; }
     const kinds = Object.entries(pf.kinds).filter(([, v]) => v).map(([k]) => k).join(",");
-    $("#pfStatus").innerHTML = `<i class="dot busy"></i><span>${T("c.optimising", "optimising {n} destinations…", { n: pf.dests.length })}</span>`;
+    $("#pfStatus").innerHTML = `<i class="dot busy"></i><span>${tx("c.optimising", "optimising {n} destinations…", { n: pf.dests.length })}</span>`;
     try {
       const d = await api("/portfolio" + qs({ ids: pf.dests.map((x) => x.id).join(","), budget_inr: Math.round(pf.budget), weeks: pf.weeks, risk: pf.risk, kinds }), { channel: "portfolio" });
       pf.data = d; renderPortfolio();
-      $("#pfStatus").innerHTML = `<i class="dot ok"></i><span>${T("c.linesS", "{n} lines · {s}s", { n: d.lines.length, s: d.seconds })}</span>`;
+      $("#pfStatus").innerHTML = `<i class="dot ok"></i><span>${tx("c.linesS", "{n} lines · {s}s", { n: d.lines.length, s: d.seconds })}</span>`;
     } catch (e) { if (e.name !== "AbortError") $("#pfStatus").innerHTML = `<i class="dot err"></i><span>${esc(e.message)}</span>`; }
   }
   const DCOL = ["--cyan", "--pink", "--volt", "--violet", "--good", "--orange", "--cyan", "--pink"];
   function renderPortfolio() {
     const d = pf.data, s = d.kpis.stockshock, t = d.kpis.today, pc = pct(s.expected_profit, t.expected_profit);
-    const cards = [["--cyan", T("c.expProfit", "Expected profit"), s.expected_profit, (x) => inr(x), `${T("c.todays", "today's rule")} <b>${inr(t.expected_profit)}</b><span class="delta ${pc >= 0 ? "up" : "down"}">${pc >= 0 ? "+" : ""}${pc.toFixed(0)}%</span>`],
-      ["--good", T("c.roi", "Return on spend"), s.roi_pct, (x) => x.toFixed(0) + "%", `${T("c.todays", "today's rule")} <b>${t.roi_pct.toFixed(0)}%</b>`],
-      ["--volt", T("c.worst5", "Worst 5% of outcomes"), -s.worst5_loss, (x) => PL(-x), `${T("c.todays", "today's rule")} <b>${PL(t.worst5_loss)}</b>`],
-      ["--violet", T("c.budgetUsed", "Budget used"), s.spend, (x) => inr(x), T("c.ofMax", "of {b} maximum · {p}%", { b: inr(d.budget), p: Math.round((100 * s.spend) / d.budget) })]];
+    const cards = [["--cyan", tx("c.expProfit", "Expected profit"), s.expected_profit, (x) => inr(x), `${tx("c.todays", "today's rule")} <b>${inr(t.expected_profit)}</b><span class="delta ${pc >= 0 ? "up" : "down"}">${pc >= 0 ? "+" : ""}${pc.toFixed(0)}%</span>`],
+      ["--good", tx("c.roi", "Return on spend"), s.roi_pct, (x) => x.toFixed(0) + "%", `${tx("c.todays", "today's rule")} <b>${t.roi_pct.toFixed(0)}%</b>`],
+      ["--volt", tx("c.worst5", "Worst 5% of outcomes"), -s.worst5_loss, (x) => PL(-x), `${tx("c.todays", "today's rule")} <b>${PL(t.worst5_loss)}</b>`],
+      ["--violet", tx("c.budgetUsed", "Budget used"), s.spend, (x) => inr(x), tx("c.ofMax", "of {b} maximum · {p}%", { b: inr(d.budget), p: Math.round((100 * s.spend) / d.budget) })]];
     $("#pfKpis").innerHTML = cards.map((c, i) => `<div class="kpi st" style="--c:var(${c[0]});animation-delay:${i * 50}ms"><div class="k">${c[1]}</div><div class="v" id="pk${i}">–</div><div class="d">${c[4]}</div></div>`).join("");
     cards.forEach((c, i) => countUp($("#pk" + i), c[2], c[3]));
     const mx = Math.max(...d.by_dest.map((x) => x.spend), 1);
     $("#pfByDest").innerHTML = d.by_dest.map((x, i) => `<div class="hbar"><span>${flag(x.cc)} ${esc(x.name)}</span><i><b style="width:${(x.spend / mx) * 100}%;background:var(${DCOL[i % 8]})"></b></i><em>${inr(x.spend)}</em></div>`).join("") +
-      `<div class="seg-list" style="margin-top:12px">${Object.entries(d.by_kind).map(([k, v]) => `<div class="seg-row"><i style="background:var(${k === "flight" ? "--volt" : k === "hotel" ? "--violet" : "--orange"})"></i><span>${ICON[k]} ${T("c.kind." + k, k[0].toUpperCase() + k.slice(1))}</span><b>${inr(v)}</b></div>`).join("")}</div>`;
-    $("#pfUsed").textContent = T("c.of", "{a} of {b}", { a: inr(s.spend), b: inr(d.budget) });
+      `<div class="seg-list" style="margin-top:12px">${Object.entries(d.by_kind).map(([k, v]) => `<div class="seg-row"><i style="background:var(${k === "flight" ? "--volt" : k === "hotel" ? "--violet" : "--orange"})"></i><span>${ICON[k]} ${tx("c.kind." + k, k[0].toUpperCase() + k.slice(1))}</span><b>${inr(v)}</b></div>`).join("")}</div>`;
+    $("#pfUsed").textContent = tx("c.of", "{a} of {b}", { a: inr(s.spend), b: inr(d.budget) });
     const ws = d.by_week.weeks, names = Object.keys(d.by_week.series), W = 380, H = 220, L = 52, B = 30, T = 10;
     const tot = ws.map((_, i) => names.reduce((a, n) => a + d.by_week.series[n][i], 0)), ymax = niceMax(Math.max(...tot, 1)), bw = (W - L - 10) / ws.length;
     let g = "";
@@ -876,19 +876,19 @@
       g += `<text x="${L + i * bw + bw / 2}" y="${H - 10}" text-anchor="middle">${fmtDate(w)}</text>`;
     });
     $("#pfWeekChart").innerHTML = g;
-    const rc = d.risk_compare, ks = ["careful", "balanced", "bold"], maxP = Math.max(...ks.map((k) => rc[k].expected_profit), 1), nm = { careful: "🛡 " + T("c.careful", "Careful"), balanced: "⚖ " + T("c.balanced", "Balanced"), bold: "🚀 " + T("c.bold", "Bold") };
-    $("#pfRiskGrid").innerHTML = ks.map((k) => `<button class="rk${k === pf.risk ? " on" : ""}" data-v="${k}" type="button" style="--c:var(${RISK_COL[k]})"><h5>${nm[k]}</h5><div class="row">${T("c.expProfit", "Expected profit")}<b>${inr(rc[k].expected_profit)}</b><div class="bar"><i style="width:${(rc[k].expected_profit / maxP) * 100}%"></i></div></div><div class="row">${T("c.worst5s", "Worst 5%")}<b>${PL(rc[k].worst5_loss)}</b></div><div class="row">${T("c.spend", "Spend")}<b>${inr(rc[k].spend)}</b></div></button>`).join("");
+    const rc = d.risk_compare, ks = ["careful", "balanced", "bold"], maxP = Math.max(...ks.map((k) => rc[k].expected_profit), 1), nm = { careful: "🛡 " + tx("c.careful", "Careful"), balanced: "⚖ " + tx("c.balanced", "Balanced"), bold: "🚀 " + tx("c.bold", "Bold") };
+    $("#pfRiskGrid").innerHTML = ks.map((k) => `<button class="rk${k === pf.risk ? " on" : ""}" data-v="${k}" type="button" style="--c:var(${RISK_COL[k]})"><h5>${nm[k]}</h5><div class="row">${tx("c.expProfit", "Expected profit")}<b>${inr(rc[k].expected_profit)}</b><div class="bar"><i style="width:${(rc[k].expected_profit / maxP) * 100}%"></i></div></div><div class="row">${tx("c.worst5s", "Worst 5%")}<b>${PL(rc[k].worst5_loss)}</b></div><div class="row">${tx("c.spend", "Spend")}<b>${inr(rc[k].spend)}</b></div></button>`).join("");
     renderStress("#pfStress", d.stress);
     renderPfLines();
   }
   function renderPfLines() {
-    const d = pf.data; $("#pfCount").textContent = T("c.nlines", "{n} lines", { n: d.lines.length });
+    const d = pf.data; $("#pfCount").textContent = tx("c.nlines", "{n} lines", { n: d.lines.length });
     $("#pfLines").innerHTML = d.lines.slice(0, 60).map((l, i) => {
       const booked = Orders.has(Orders.key(pfOrder(l, i)));
       return `<tr style="animation-delay:${Math.min(i, 14) * 30}ms"><td>${flag(l.cc)} ${esc(l.dest)}</td><td>${ICON[l.kind]} ${esc(l.product)}</td><td>${fmtDate(l.week)}</td><td><span class="badge ${l.action}">${ACT[l.action] || l.action}</span></td>
-      <td class="r"><span class="pfq"><button type="button" class="qd" data-pd="-1" data-i="${i}" aria-label="${T("c.buyLess", "Buy less")}" ${booked ? "disabled" : ""}>−</button><input class="qn" type="number" min="0" data-i="${i}" value="${pfQ(l, i)}" aria-label="${T("c.qty", "Quantity")}" ${booked ? "disabled" : ""}><button type="button" class="qd" data-pd="1" data-i="${i}" aria-label="${T("c.buyMore", "Buy more")}" ${booked ? "disabled" : ""}>+</button></span><br><small class="muted">${T("c.planToday", "plan {p} · today {t} {u}", { p: l.q, t: l.q_today, u: UNIT[l.kind] })}</small></td><td class="r">${inr(l.sell_price)} ${l.price_change_pct ? sgn(l.price_change_pct) : ""}</td><td class="r">${inr(l.spend)}</td>
+      <td class="r"><span class="pfq"><button type="button" class="qd" data-pd="-1" data-i="${i}" aria-label="${tx("c.buyLess", "Buy less")}" ${booked ? "disabled" : ""}>−</button><input class="qn" type="number" min="0" data-i="${i}" value="${pfQ(l, i)}" aria-label="${tx("c.qty", "Quantity")}" ${booked ? "disabled" : ""}><button type="button" class="qd" data-pd="1" data-i="${i}" aria-label="${tx("c.buyMore", "Buy more")}" ${booked ? "disabled" : ""}>+</button></span><br><small class="muted">${tx("c.planToday", "plan {p} · today {t} {u}", { p: l.q, t: l.q_today, u: UNIT[l.kind] })}</small></td><td class="r">${inr(l.sell_price)} ${l.price_change_pct ? sgn(l.price_change_pct) : ""}</td><td class="r">${inr(l.spend)}</td>
       <td class="small">${(l.drivers || []).slice(0, 2).map((x) => `<span class="chip">${esc(x)}</span>`).join(" ")}</td>
-      <td class="r"><button class="bk${booked ? " done" : ""}" type="button" data-i="${i}" ${booked ? "disabled" : ""}>${booked ? "✓" : T("c.book", "Book")}</button></td></tr>`;
+      <td class="r"><button class="bk${booked ? " done" : ""}" type="button" data-i="${i}" ${booked ? "disabled" : ""}>${booked ? "✓" : tx("c.book", "Book")}</button></td></tr>`;
     }).join("");
   }
 
@@ -928,7 +928,7 @@
     Orders.list.forEach((o) => { if (o.demo && o.week === firstWeek[o.mod + o.item]) o.status = "confirmed"; });
     Orders.save();
     try { localStorage.setItem(flag, "1"); } catch (e) {}
-    toast(T("c.t.demo", "Demo account: sample orders booked from the engine's own plans"));
+    toast(tx("c.t.demo", "Demo account: sample orders booked from the engine's own plans"));
     if (state.mod === "overview") renderOverview(); else if (state.mod === "orders") renderOrders();
   }
 
@@ -938,7 +938,7 @@
     const [g, top] = await Promise.all([fetch("data/globe.json").then((r) => r.json()).catch(() => []), fetch("data/top.json").then((r) => r.json()).catch(() => [])]);
     geo.dots = g; geo.top = top; geo.lights = top.slice(0, 420).map((t) => [t[3], t[4], t[5]]);
     if ($("#globe")) globeBig = new Globe($("#globe"), { interactive: true });
-    try { state.catalog = await api("/catalog"); } catch { $("#liveTxt").textContent = T("c.engOff", "Engine offline"); }
+    try { state.catalog = await api("/catalog"); } catch { $("#liveTxt").textContent = tx("c.engOff", "Engine offline"); }
     addEventListener("hashchange", route);
     route();
     if (state.catalog) api("/plan" + qs(params(state.m.flights, "flights")), { quiet: true }).catch(() => {});   // warm the default route
