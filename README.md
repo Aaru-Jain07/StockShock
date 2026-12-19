@@ -33,6 +33,7 @@
 | **What it is** | A travel company pre-buys hotel rooms, flight seats, transfers and experiences weeks ahead. Buy too few and you sell out; buy too many and you are left with unsold stock. STOCKSHOCK forecasts demand for every product and week (likely, low and high), tests a buy plan on **60 possible futures**, and picks how much to buy with an optimiser that caps the worst-5% loss. It then books the plan into a **double-entry, hash-chained ledger** and proves it by replaying the same weeks a year earlier against today's rule. |
 | **Try it** | `python backend/dev_server.py` → http://localhost:8000 → **▶ Judges: 1-click demo + 2-minute tour**. That opens a labelled on-device demo account and walks the command centre in 8 steps. |
 | **Latest (v18)** | **New plan asks what you want to plan** (5 choices, keys 1 to 5) · **the command centre scrolls as one page** · **product-style buttons** · **a new ad**: a camera tour through a lens with aperture cuts, ending on the whole tour and a product walkthrough · **no slow first load**: every plan, radar and portfolio answers in a few milliseconds after start-up. [Details ↓](#-latest--v18) |
+| **Also new (v20)** | **City search** shows the best match right under every box · **36 automated tests**, run by GitHub on every push · a **`?fps=1` frame-rate meter** with a one-click scroll test · a **Photo credits** page linked from every footer · **every string in all 17 languages** (packs load only when chosen) |
 | **Measured** | After start-up, the catalog, radar, default plan, portfolio and world map each answer in **2 to 5 ms**; a new city's first plan takes **~0.45 s**, then **~2 ms**. Replaying Goa's weeks from a year earlier, the plan made **₹81.0 L** expected profit against **₹31.8 L** for today's rule, spending about half as much (on simulated booking history, see below). |
 | **Run it locally** | Python 3.10+ and `pip install numpy pandas scipy scikit-learn`, then `python backend/dev_server.py`. Every key is optional ([details ↓](#-run-it)). |
 | **Check it's working** | `status.html` runs 7 live checks (catalog, world search, forecast + buy plan, radar, world map, ledger chain, live feeds) and times each one. |
@@ -109,6 +110,10 @@ pip install numpy pandas scipy scikit-learn
 python backend/dev_server.py          # http://localhost:8000  (python backend/dev_server.py 8811 for another port)
 ```
 
+**Run the tests:** `python -m unittest discover -s tests -v`. 36 checks in about 5 seconds: the API routes, search ranking, plans (inside the budget, never worse than today's rule in a bad week, same answer twice), the ledger (balanced to 0 paise, tamper detected, idempotent), sign-in and reset codes, and the website (every script parses, every file a page asks for exists, cache versions match, every string translated in all 17 languages with its placeholders). GitHub runs them on every push (`.github/workflows/tests.yml`). Node.js is needed for the website checks; without it they are skipped.
+
+**Measure smoothness:** add `?fps=1` to any page (for example `/?fps=1` or `/console.html?fps=1`) and press **Scroll test** in the box that appears. It reports the average frame rate, the 1% low and long frames on your own machine ([docs/CAPTURE.md](docs/CAPTURE.md)).
+
 `backend/dev_server.py` uses the standard library on top of those four packages, and it is the path we test on. The first start takes a few seconds while the engine warms up; after that, answers come in milliseconds, and a restart reads them back from `backend/var/cache`.
 
 With FastAPI (adds interactive API docs at `/docs`):
@@ -118,7 +123,7 @@ pip install -r requirements.txt
 uvicorn app:app --reload
 ```
 
-**Keys are optional.** Weather and exchange rates need no keys. To switch on the rest, put them in a `.env` file (repo root or `backend/`; it is read on start and never committed) or set them as environment variables:
+**Keys are optional.** Weather (Open-Meteo, then MET Norway, then wttr.in) and exchange rates (open.er-api.com) need no keys. To switch on the rest, put them in a `.env` file (repo root or `backend/`; it is read on start and never committed) or set them as environment variables:
 
 | Variable | Turns on | Without it |
 |---|---|---|
@@ -148,7 +153,7 @@ uvicorn app:app --reload
 | ✅ | **BUY, LOCK + LIVE or LIVE ONLY** on every line, each with its reason | 🧪 | **Stress lab**: profit, P5, chance of loss and CVaR 95 under a demand shock and a price move, plus a back-test scorecard (win rate, Sharpe, Sortino, drawdown, band coverage) |
 | 💼 | **Portfolio**: one ₹ budget across up to 8 places, products and weeks, with ROI and spend by place and week | 📒 | **Audit ledger**: every order is a hold → commit (or void, or a linked refund) in integer paise with idempotency keys and a SHA-256 hash chain; SQLite triggers refuse illegal changes |
 | 📡 | **Opportunity radar** with alerts | 🔔 | **Real-world alerts**: SMS, WhatsApp, email and signed webhooks through an outbox with retries |
-| 🔁 | **Proof on every plan**: the same weeks a year earlier, scored on what sold, against today's rule | 🌦️ | **Live data**: 7-day weather (Open-Meteo) and exchange rates (open.er-api.com), cached, with a clear "unavailable" state offline |
+| 🔁 | **Proof on every plan**: the same weeks a year earlier, scored on what sold, against today's rule | 🌦️ | **Live data**: 7-day weather (Open-Meteo, falling back to MET Norway and then wttr.in when a provider refuses the server, as Open-Meteo does on Render) and exchange rates (open.er-api.com), cached, with a clear "unavailable" state offline |
 | | | 🤖 | **Volt**, the robot co-pilot: text or voice in 17 languages, replies in the script you wrote in, and answers only with engine numbers |
 | | | 🈯 | **17 languages** (13 Indian, plus Spanish, French, Arabic and Japanese); Urdu and Arabic mirror right to left |
 | | | 🔐 | **Accounts**: email and password (PBKDF2, 200k rounds), forgot-password codes, phone sign-in, Google, Microsoft, GitHub and Apple |
@@ -225,9 +230,12 @@ frontend/
   signin.html        sign-in scene: signin.js
   console.html       command centre: app.js · shell.js (layout, New plan) · console-v9.js (lab, ledger, live)
                      ovmap.js (world map) · volt.js · tour.js · polish.js (keys, ⌘K)
-  guide.html · status.html · sw.js (offline) · i18n*.js (17 languages) · v18.css · vendor/ (Three.js r160)
-docs/                demo.gif · endcard.svg · hero.svg · screens/ · SIGNIN_SETUP.md
+  guide.html · status.html · credits.html (photo credits) · sw.js (offline) · fps.js (?fps=1 frame-rate meter)
+  i18n*.js (17 languages) · i18n/ (language packs loaded on demand) · v18.css · vendor/ (Three.js r160)
+tests/               test_engine.py (API, plans, ledger, sign-in) · test_site.py (scripts, files, cache, translations)
+docs/                demo.gif · endcard.svg · hero.svg · screens/ · SIGNIN_SETUP.md · CAPTURE.md
 others/              render.yaml · Dockerfile · build_world.py · build_landmask.py · fetch_reel_photos.py · setup_signin.py
+                     make_readme_media.py (rebuilds the README tour from your own screenshots)
 PHOTO_CREDITS.md     licences and sources of the ad's photos
 ```
 </details>
@@ -256,7 +264,7 @@ PHOTO_CREDITS.md     licences and sources of the ad's photos
 |---|---|
 | ![Ad intro](docs/screens/01-ad-intro.jpg) | ![Ad end card: the guided tour](docs/screens/02-ad-endcard-tour.jpg) |
 | ![Landing](docs/screens/03-landing-hero.jpg) | ![Live demo on the landing](docs/screens/04-live-demo.jpg) |
-| ![Landing globe (2D when WebGL is off)](docs/screens/05-landing-globe.jpg) | ![Sign-in](docs/screens/06-signin.jpg) |
+| ![Landing globe: the 2D fallback, captured without a graphics card](docs/screens/05-landing-globe.jpg) | ![Sign-in](docs/screens/06-signin.jpg) |
 | ![First-run tour](docs/screens/07-first-run-tour.jpg) | ![Command centre](docs/screens/08-command-centre.jpg) |
 | ![Radar](docs/screens/09-radar.jpg) | ![Board](docs/screens/10-board.jpg) |
 | ![New plan](docs/screens/11-new-plan.jpg) | ![Flights plan](docs/screens/12-flights-plan.jpg) |
@@ -290,22 +298,23 @@ The ad's end card, drawn as a vector:
 | Live weather and FX | ✅ with internet · ⚠️ shows "unavailable" offline |
 | SMS, WhatsApp, email, webhook alerts | ✅ code path complete · needs your Twilio or SMTP keys to send for real; otherwise `skipped_no_keys` |
 | Social and phone sign-in | ✅ implemented · needs your OAuth or Twilio keys; otherwise labelled demo codes and a "not configured" sheet |
-| Translation | ✅ core interface in all 17 languages · ⚠️ some long landing copy and the newest v18 labels fall back to English outside English and Hindi · written by the team's assistant, native review recommended |
+| Translation | ✅ every on-screen string in all 17 languages, checked by the tests (the 15 packs beyond English and Hindi load only when chosen) · ⚠️ written by the team's assistant, native review recommended |
 | WebGL off, or the API down | ✅ the page stays usable; the landing demo falls back to a labelled simulation |
 | FastAPI entry point (`uvicorn app:app`) | ⚠️ not run in our test setup; `backend/dev_server.py` is the tested path |
-| Browser testing | ⚠️ checked with a headless DOM harness (every page, the guided tour and New plan, no errors), not yet in a real browser with frame-rate measurements |
-| Automated tests | ⚠️ no test suite in the repo yet; `/api/selftest` runs 7 timed checks on the live engine |
-| Photos | ✅ Wikimedia Commons photos plus one team photo · licences in [PHOTO_CREDITS.md](PHOTO_CREDITS.md) · ⚠️ not credited on the page itself |
+| Browser testing | ✅ every page and city picker checked in a cloud browser · ✅ built-in frame-rate meter (`?fps=1`, Scroll test) · ⚠️ that cloud browser has no graphics card, so the 3D film's frame rate still needs one run on a real laptop ([docs/CAPTURE.md](docs/CAPTURE.md)) |
+| Automated tests | ✅ 36 tests in `tests/` (engine, ledger, sign-in, website files, translations), run by GitHub on every push · `/api/selftest` runs 7 timed checks on the live engine |
+| Photos | ✅ Wikimedia Commons photos plus one team photo · credited on the site's **Photo credits** page (`credits.html`, linked from every footer) and in [PHOTO_CREDITS.md](PHOTO_CREDITS.md) |
+| README tour | ⚠️ captured in a cloud browser without a graphics card, so the landing frames show the 2D fallback · [docs/CAPTURE.md](docs/CAPTURE.md) recaptures it in 3D in about 10 minutes |
 
 ## Tech & licences
 
-Python · NumPy · pandas · scikit-learn (HistGradientBoosting) · SciPy (HiGHS) · SQLite · FastAPI (optional) · Vanilla JS · Three.js r160 (MIT, vendored) · CSS 3D · WebAudio (no audio files) · Web Speech API · Fonts: Space Grotesk, IBM Plex Mono, Noto (OFL) · Geo data: GeoNames (CC BY 4.0), Natural Earth (public domain), OurAirports (public domain) · Photos: Wikimedia Commons, licences in [PHOTO_CREDITS.md](PHOTO_CREDITS.md) · Live data: Open-Meteo, open.er-api.com.
+Python · NumPy · pandas · scikit-learn (HistGradientBoosting) · SciPy (HiGHS) · SQLite · FastAPI (optional) · Vanilla JS · Three.js r160 (MIT, vendored) · CSS 3D · WebAudio (no audio files) · Web Speech API · Fonts: Space Grotesk, IBM Plex Mono, Noto (OFL) · Geo data: GeoNames (CC BY 4.0), Natural Earth (public domain), OurAirports (public domain) · Photos: Wikimedia Commons, licences in [PHOTO_CREDITS.md](PHOTO_CREDITS.md) · Live data: Open-Meteo, MET Norway, wttr.in, open.er-api.com.
 
 **AI disclosure:** built with significant help from Claude (Anthropic); the generated code was reviewed, run and tested by the team. Free APIs and open-source pieces are listed above.
 
 ## Roadmap
 
-**Next (weeks):** read TBO's real booking export in place of the simulated history (`stockshock/data.py:history()`) · an automated test suite in the repo · a photo credits link in the landing's footer · frame-rate checks in a real browser.
+**Next (weeks):** read TBO's real booking export in place of the simulated history (`stockshock/data.py:history()`) · the 3D film's frame rate measured on a real laptop and the README tour recaptured in 3D ([docs/CAPTURE.md](docs/CAPTURE.md)) · native-speaker review of the translations.
 
 **Then (months):** live supplier prices in place of the modelled buy-price index · per-agency risk limits and approval before a bulk booking · alerts when a booked week's forecast moves outside its band.
 
