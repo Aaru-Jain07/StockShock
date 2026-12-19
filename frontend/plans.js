@@ -42,9 +42,9 @@
     b.append(el("span", null, titleOf(p)), el("small", null, subOf(p)));
     b.addEventListener("click", () => open(p)); li.appendChild(b);
     if (!p.demo && p.sel) {
-      const x = el("button", "pl-x", "×"); x.type = "button"; x.title = x.ariaLabel = t("pl.del", "Remove plan");
+      const x = el("button", "pl-x", "×"); x.type = "button"; x.title = t("pl.del", "Remove plan");
       x.setAttribute("aria-label", t("pl.del", "Remove plan"));
-      x.addEventListener("click", (e) => { e.stopPropagation(); plans = plans.filter((q) => q !== p); if (on === p.id) on = plans[0].id; save(); paint(); });
+      x.addEventListener("click", (e) => { e.stopPropagation(); plans = plans.filter((q) => q !== p); if (!plans.some((q) => !q.sel)) plans.unshift({ id: uid(), sel: null, updated: Date.now() }); if (on === p.id) on = plans[0].id; save(); paint(); });   // the Untitled plan comes back if you remove your last one
       li.appendChild(x);
     }
     return li;
