@@ -132,7 +132,7 @@
     const stop = (ok) => {
       if (!h) return;
       h.b.classList.remove("holding"); h.b.style.removeProperty("--p"); if (cur) { cur.classList.remove("hold"); cur.style.removeProperty("--p"); }
-      if (!ok && !warned) { warned = true; const t = $("#toast"); if (t) { t.textContent = "Hold the button to confirm a bulk booking"; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); } }
+      if (!ok && !warned) { warned = true; const t = $("#toast"); if (t) { t.textContent = window.I18N && I18N.t("c.t.hold") !== "c.t.hold" ? I18N.t("c.t.hold") : "Hold the button to confirm a bulk booking"; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); } }
       h = null;
     };
     document.addEventListener("pointerdown", (e) => {
@@ -174,7 +174,10 @@
   };
 
   /* ---------- 6. proof drawer: every number one click from where it came from ---------- */
-  const drawer = el("aside", "proof-drawer", null, { "aria-label": "Evidence", "aria-hidden": "true" });
+  const tq = (k, en, v) => { let x = window.I18N ? I18N.t(k, v) : k; if (x === k) x = v ? String(en).replace(/\{(\w+)\}/g, (_, n) => (v[n] ?? "")) : en; return x; };   // v22: the drawer follows the language picker
+  const tqDate = (d) => { const l = (window.I18N && I18N.lang) || "en"; return new Date(d + "T00:00:00").toLocaleDateString((l === "en" ? "en-IN" : l) + "-u-nu-latn", { day: "numeric", month: "short" }); };
+  const tqAct = (a) => tq("c.act." + a, { BUY: "BUY", WAIT: "LOCK+LIVE", SKIP: "LIVE ONLY" }[a] || a);
+  const drawer = el("aside", "proof-drawer", null, { "aria-label": tq("c.ev.aria", "Evidence"), "aria-hidden": "true" });
   document.body.appendChild(drawer);
   const closeDrawer = () => { drawer.classList.remove("open"); drawer.setAttribute("aria-hidden", "true"); };
   function openDrawer(rows) {
@@ -187,29 +190,29 @@
       const { lo, mid, hi, q, qt } = rows.range, max = Math.max(hi, q, qt) * 1.1 || 1, pc = (v) => `${(v / max) * 100}%`;
       const bar = el("div", "pd-range");
       const band = el("i", "band"); band.style.left = pc(lo); band.style.width = `calc(${pc(hi)} - ${pc(lo)})`; bar.appendChild(band);
-      [["mid", mid, "LIKELY"], ["q", q, "OURS"], ["qt", qt, "TODAY"]].forEach(([c, v, t]) => { const m = el("b", c); m.style.left = pc(v); m.appendChild(el("span", "", `${t} ${v}`)); bar.appendChild(m); });
-      drawer.appendChild(el("p", "pd-lab", "DEMAND THIS WEEK · LOW–HIGH RANGE")); drawer.appendChild(bar);
+      [["mid", mid, tq("c.ev.likely", "LIKELY")], ["q", q, tq("c.ev.ours", "OURS")], ["qt", qt, tq("c.ev.today", "TODAY")]].forEach(([c, v, t]) => { const m = el("b", c); m.style.left = pc(v); m.appendChild(el("span", "", `${t} ${v}`)); bar.appendChild(m); });
+      drawer.appendChild(el("p", "pd-lab", tq("c.ev.range", "DEMAND THIS WEEK · LOW–HIGH RANGE"))); drawer.appendChild(bar);
     }
     const grid = el("dl", "pd-grid");
     rows.facts.forEach(([k, v]) => { grid.appendChild(el("dt", "", k)); grid.appendChild(el("dd", "", v)); });
     drawer.appendChild(grid);
-    if (rows.why) { drawer.appendChild(el("p", "pd-lab", "WHY")); drawer.appendChild(el("p", "pd-why", rows.why)); }
+    if (rows.why) { drawer.appendChild(el("p", "pd-lab", tq("c.ev.why", "WHY"))); drawer.appendChild(el("p", "pd-why", rows.why)); }
     if (rows.chips && rows.chips.length) { const ch = el("div", "pd-chips"); rows.chips.forEach((c) => ch.appendChild(el("span", "", c))); drawer.appendChild(ch); }
-    drawer.appendChild(el("p", "pd-lab", "SOURCE"));
-    drawer.appendChild(el("p", "pd-src", "Forecast: gradient boosting on weekly bookings, searches and festivals (forecast.py). Quantity: HiGHS linear program across 60 demand futures with a worst-5% cap (optimize.py). Booking history is simulated because TBO's data is not public; profit figures are expected values, not guarantees."));
-    if (rows.url) { const a = el("a", "pd-raw", "Open the raw engine output (JSON) ↗", { href: rows.url, target: "_blank", rel: "noopener" }); drawer.appendChild(a); }
+    drawer.appendChild(el("p", "pd-lab", tq("c.ev.src", "SOURCE")));
+    drawer.appendChild(el("p", "pd-src", tq("c.ev.srcT", "Forecast: gradient boosting on weekly bookings, searches and festivals (forecast.py). Quantity: HiGHS linear program across 60 demand futures with a worst-5% cap (optimize.py). Booking history is simulated because TBO's data is not public; profit figures are expected values, not guarantees.")));
+    if (rows.url) { const a = el("a", "pd-raw", tq("c.ev.raw", "Open the raw engine output (JSON) ↗"), { href: rows.url, target: "_blank", rel: "noopener" }); drawer.appendChild(a); }
     drawer.classList.add("open"); drawer.setAttribute("aria-hidden", "false"); snd.crackle(0.7);
   }
   function proofFromLine(line) {
     const btn = line.querySelector(".bk"), { d: plan, url: planUrl } = planNow(); if (!btn || !plan) return;
     const p = plan.products[+btn.dataset.p], tab = $("#weekTabs .tab[aria-selected=true]"), wi = tab ? +tab.dataset.i : 0, w = p && p.weeks[wi]; if (!w) return;
-    const act = { BUY: "BUY", WAIT: "LOCK+LIVE", SKIP: "LIVE ONLY" }[w.action] || w.action;
+    const act = tqAct(w.action);
     openDrawer({
-      kicker: `EVIDENCE · ${act} · WEEK OF ${new Date(w.week + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`,
-      title: p.name, sub: [plan.destination.name, plan.destination.airport, plan.risk && `risk: ${plan.risk}`].filter(Boolean).join(" · "),
+      kicker: tq("c.ev.k", "EVIDENCE · {a} · WEEK OF {d}", { a: act, d: tqDate(w.week) }),
+      title: p.name, sub: [plan.destination.name, plan.destination.airport, plan.risk && tq("c.ev.risk", "risk: {r}", { r: tq("c." + plan.risk, plan.risk).toLocaleLowerCase() })].filter(Boolean).join(" · "),
       range: { lo: w.p10, mid: w.p50, hi: w.p90, q: w.q, qt: w.q_today },
-      facts: [["Pre-buy", `${w.q} (today's rule ${w.q_today})`], ["Likely demand", `${w.p50} (range ${w.p10}–${w.p90})`], ["Buy cost", inr(w.unit_cost)], ["Sell price", `${inr(w.sell_price)}${w.price_change_pct ? ` (${w.price_change_pct > 0 ? "+" : ""}${w.price_change_pct}% vs rate card)` : ""}`],
-        ["Expected cancellations", String(w.cancellations ?? "—")], ["Sold out last year", w.sold_out_ly ? "yes" : "no"], ["Buy-price index", w.price_idx != null ? (+w.price_idx).toFixed(2) : "—"], ["Spend", inr(w.q * w.unit_cost)]],
+      facts: [[tq("c.ev.pre", "Pre-buy"), tq("c.ev.preV", "{q} (today's rule {t})", { q: w.q, t: w.q_today })], [tq("c.lg.likely", "Likely demand"), tq("c.ev.likelyV", "{p} (range {l}–{h})", { p: w.p50, l: w.p10, h: w.p90 })], [tq("c.ev.cost", "Buy cost"), inr(w.unit_cost)], [tq("c.th.sell", "Sell price"), `${inr(w.sell_price)}${w.price_change_pct ? " (" + tq("c.ev.vsRate", "{p}% vs rate card", { p: (w.price_change_pct > 0 ? "+" : "") + w.price_change_pct }) + ")" : ""}`],
+        [tq("c.ev.canc", "Expected cancellations"), String(w.cancellations ?? "—")], [tq("c.ev.soldLy", "Sold out last year"), w.sold_out_ly ? tq("c.yes", "yes") : tq("c.no", "no")], [tq("c.ev.bpi", "Buy-price index"), w.price_idx != null ? (+w.price_idx).toFixed(2) : "—"], [tq("c.spend", "Spend"), inr(w.q * w.unit_cost)]],
       why: w.reason, chips: w.drivers || [], url: planUrl,
     });
   }
@@ -217,10 +220,10 @@
     const btn = tr.querySelector(".bk"), d = seen.pf; if (!btn || !d) return;
     const l = d.lines[+btn.dataset.i]; if (!l) return;
     openDrawer({
-      kicker: `EVIDENCE · PORTFOLIO LINE · ${({ BUY: "BUY", WAIT: "LOCK+LIVE", SKIP: "LIVE ONLY" }[l.action] || l.action)}`, title: `${l.dest} · ${l.product}`,
-      sub: `week of ${new Date(l.week + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`,
+      kicker: tq("c.ev.kpf", "EVIDENCE · PORTFOLIO LINE · {a}", { a: tqAct(l.action) }), title: `${l.dest} · ${l.product}`,
+      sub: tq("c.ev.wk", "week of {d}", { d: tqDate(l.week) }),
       range: l.p50 != null ? { lo: l.p10 ?? l.p50, mid: l.p50, hi: l.p90 ?? l.p50, q: l.q, qt: l.q_today } : null,
-      facts: [["Pre-buy", `${l.q} (today's rule ${l.q_today})`], ["Spend", inr(l.spend)], ["Sell price", inr(l.sell_price)], ["Price change", l.price_change_pct ? `${l.price_change_pct > 0 ? "+" : ""}${l.price_change_pct}%` : "rate card"]],
+      facts: [[tq("c.ev.pre", "Pre-buy"), tq("c.ev.preV", "{q} (today's rule {t})", { q: l.q, t: l.q_today })], [tq("c.spend", "Spend"), inr(l.spend)], [tq("c.th.sell", "Sell price"), inr(l.sell_price)], [tq("c.ev.chg", "Price change"), l.price_change_pct ? `${l.price_change_pct > 0 ? "+" : ""}${l.price_change_pct}%` : tq("c.rateCard", "rate card")]],
       why: l.reason || "", chips: l.drivers || [], url: seen.pfUrl,
     });
   }
