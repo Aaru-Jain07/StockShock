@@ -155,8 +155,8 @@ V9 = ("whatif", "backtest", "metrics", "live", "ledger", "ledger/verify", "ledge
 @app.api_route("/api/{route:path}", methods=["GET", "POST"], tags=["v9"],
                summary="v9 routes: whatif, backtest, metrics, live, ledger[/hold|commit|cancel|verify|reconcile], notify[/status]")
 async def v9_routes(route: str, request: Request):
-    if route not in V9 and not route.startswith("auth/") and not route.startswith("atlas"):
-        raise HTTPException(status_code=404, detail=f"unknown route '{route}'")
+    # every engine route goes to api_core.handle (the same table the local dev server uses), which answers 404 itself
+    # for an unknown one — so a route added there (selftest, …) can never be missing on Render again
     params = dict(request.query_params)
     if request.method == "POST":
         try:

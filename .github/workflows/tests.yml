@@ -21,6 +21,6 @@ jobs:
         with:
           node-version: "20"
       - name: Install the engine's libraries
-        run: pip install "numpy>=1.26" "pandas>=2.1" "scipy>=1.11" "scikit-learn>=1.4"
+        run: pip install "numpy>=1.26" "pandas>=2.1" "scipy>=1.11" "scikit-learn>=1.4" fastapi httpx
       - name: Run the tests
         run: python -m unittest discover -s tests -v
