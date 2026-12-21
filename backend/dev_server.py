@@ -46,6 +46,20 @@ class Handler(SimpleHTTPRequestHandler):
             return self._api(q)
         return super().do_GET()
 
+    def send_error(self, code, message=None, explain=None):
+        # a missing page gets the site's own 404 page (the same one FastAPI's static mount serves on Render)
+        page = os.path.join(STATIC, "404.html")
+        if code == 404 and self.command == "GET" and not self.path.startswith("/api/") and os.path.isfile(page):
+            with open(page, "rb") as f:
+                data = f.read()
+            self.send_response(404)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        super().send_error(code, message, explain)
+
     def do_POST(self):
         if self.path.startswith("/api/"):
             n = int(self.headers.get("Content-Length", 0) or 0)

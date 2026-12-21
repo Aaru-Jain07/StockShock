@@ -5,6 +5,7 @@
 
 Without this the page loads the same photos straight from Wikimedia Commons; with neither, it draws a storm scene.
 Every photo is credited in PHOTO_CREDITS.md and frontend/reel/CREDITS.md (licences are on each file's Commons page)."""
+import json
 import os
 import sys
 import urllib.parse
@@ -62,6 +63,10 @@ def main() -> int:
         print(f"  --  thunder.ogg  ({type(e).__name__}: {e}); the ad keeps its synthesised thunder")
     with open(os.path.join(OUT, "CREDITS.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(credits) + "\n")
+    # the page reads this manifest (not CREDITS.md) to know which local files exist, so a fresh clone never asks for a missing file
+    files = sorted(n for n in os.listdir(OUT) if n.endswith((".jpg", ".ogg", ".mp3")))
+    with open(os.path.join(OUT, "index.json"), "w", encoding="utf-8") as f:
+        json.dump({"local": ok > 0, "files": files}, f)
     print(f"{ok}/{len(FILES)} photos saved to {OUT}")
     return 0 if ok else 1
 

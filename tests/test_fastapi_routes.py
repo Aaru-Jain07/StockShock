@@ -29,6 +29,16 @@ class FastApiRoutes(unittest.TestCase):
     def test_unknown_route_is_404(self):
         self.assertEqual(self.c.get("/api/definitely-not-a-route").status_code, 404)
 
+    def test_missing_page_gets_the_site_404(self):
+        r = self.c.get("/no-such-page")
+        self.assertEqual(r.status_code, 404)
+        self.assertIn("This page is not here", r.text)
+
+    def test_reel_manifest_served(self):
+        r = self.c.get("/reel/index.json")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("files", r.json())
+
 
 if __name__ == "__main__":
     unittest.main()

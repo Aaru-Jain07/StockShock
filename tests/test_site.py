@@ -59,7 +59,7 @@ class Files(unittest.TestCase):
         missing = []
         for page in PAGES:
             for ref in local_refs(read(page)):
-                if not os.path.exists(os.path.join(FRONTEND, ref)):
+                if not os.path.exists(os.path.join(FRONTEND, ref.lstrip("/"))):   # "/x" = the site root (404.html uses it)
                     missing.append(f"{page} → {ref}")
         self.assertEqual(missing, [])
 

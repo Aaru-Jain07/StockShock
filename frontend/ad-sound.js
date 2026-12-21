@@ -81,7 +81,7 @@
       return buf;
     },
     async loadReal() {   // an optional real recording beats any model: frontend/reel/thunder.ogg or .mp3
-      let list = ""; try { const r = await fetch("reel/CREDITS.md", { cache: "no-store" }); list = r.ok ? await r.text() : ""; } catch (e) {}
+      let list = ""; try { const r = await fetch("reel/index.json", { cache: "no-store" }); list = r.ok ? ((await r.json()).files || []).join(" ") : ""; } catch (e) {}
       for (const u of ["reel/thunder.ogg", "reel/thunder.mp3"].filter((u) => list.includes(u.slice(5)))) {   // only ask for files the downloader saved (no 404 noise)
         try { const r = await fetch(u, { cache: "force-cache" }); if (!r.ok) continue; const b = await this.ctx.decodeAudioData(await r.arrayBuffer());
           let pk = 0, at = 0; for (let ch = 0; ch < b.numberOfChannels; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > pk) { pk = v; at = i; } } }

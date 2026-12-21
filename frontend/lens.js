@@ -69,7 +69,7 @@
   /* ------------------------------------------------------------ photos: local → Commons → drawn scene, decoded before use ------------------------------------------------------------ */
   const remote = (f) => `${COMMONS}Special:FilePath/${encodeURIComponent(f)}?width=${LITE ? 1280 : 1920}`;
   const local = (i) => `reel/${String(i + 1).padStart(2, "0")}.jpg`;
-  const hasLocal = fetch("reel/CREDITS.md", { method: "HEAD", cache: "no-store" }).then((r) => r.ok).catch(() => false);
+  const hasLocal = fetch("reel/index.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).then((j) => !!(j && j.local)).catch(() => false);   // the manifest always exists, so no 404 on a fresh clone
   const cache = new Map();
   function want(i) {
     if (cache.has(i)) return cache.get(i);
