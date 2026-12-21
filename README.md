@@ -33,9 +33,10 @@
 | **What it is** | A travel company pre-buys hotel rooms, flight seats, transfers and experiences weeks ahead. Buy too few and you sell out; buy too many and you are left with unsold stock. STOCKSHOCK forecasts demand for every product and week (likely, low and high), tests a buy plan on **60 possible futures**, and picks how much to buy with an optimiser that caps the worst-5% loss. It then books the plan into a **double-entry, hash-chained ledger** and proves it by replaying the same weeks a year earlier against today's rule. |
 | **Try it** | `python backend/dev_server.py` → http://localhost:8000 → **▶ Judges: 1-click demo + 2-minute tour**. That opens a labelled on-device demo account and walks the command centre in 8 steps. |
 | **Latest (v18)** | **New plan asks what you want to plan** (5 choices, keys 1 to 5) · **the command centre scrolls as one page** · **product-style buttons** · **a new ad**: a camera tour through a lens with aperture cuts, ending on the whole tour and a product walkthrough · **no slow first load**: every plan, radar and portfolio answers in a few milliseconds after start-up. [Details ↓](#-latest--v18) |
-| **Also new (v20)** | **City search** shows the best match right under every box · **36 automated tests**, run by GitHub on every push · a **`?fps=1` frame-rate meter** with a one-click scroll test · a **Photo credits** page linked from every footer · **every string in all 17 languages** (packs load only when chosen) |
+| **Also new (v20)** | **City search** shows the best match right under every box · **44 automated tests**, run by GitHub on every push · a **`?fps=1` frame-rate meter** with a one-click scroll test · a **Photo credits** page linked from every footer · **every string in all 17 languages** (packs load only when chosen) |
 | **Measured** | After start-up, the catalog, radar, default plan, portfolio and world map each answer in **2 to 5 ms**; a new city's first plan takes **~0.45 s**, then **~2 ms**. Replaying Goa's weeks from a year earlier, the plan made **₹81.0 L** expected profit against **₹31.8 L** for today's rule, spending about half as much (on simulated booking history, see below). |
 | **Run it locally** | Python 3.10+ and `pip install numpy pandas scipy scikit-learn`, then `python backend/dev_server.py`. Every key is optional ([details ↓](#-run-it)). |
+| **Submission pack** | 🎬 [video pitch, 3 min 44 s](docs/pitch.mp4) · 📊 10-slide deck · 📄 solution document (links in [Submission](#-submission)) |
 | **Check it's working** | `status.html` runs 7 live checks (catalog, world search, forecast + buy plan, radar, world map, ledger chain, live feeds) and times each one. |
 | **Honest limits** | TBO's booking history is not public, so **the booking history is simulated**. Cities, airports, distances and exchange rates are real. Swap `data.history()` for TBO's export and the rest keeps working ([more ↓](#honest-capability-matrix)). |
 | **Team** | Table For Two — Aaradhya Jain · Aaditya Kore |
@@ -110,7 +111,7 @@ pip install numpy pandas scipy scikit-learn
 python backend/dev_server.py          # http://localhost:8000  (python backend/dev_server.py 8811 for another port)
 ```
 
-**Run the tests:** `python -m unittest discover -s tests -v`. 36 checks in about 5 seconds: the API routes, search ranking, plans (inside the budget, never worse than today's rule in a bad week, same answer twice), the ledger (balanced to 0 paise, tamper detected, idempotent), sign-in and reset codes, and the website (every script parses, every file a page asks for exists, cache versions match, every string translated in all 17 languages with its placeholders). GitHub runs them on every push (`.github/workflows/tests.yml`). Node.js is needed for the website checks; without it they are skipped.
+**Run the tests:** `python -m unittest discover -s tests -v`. 44 checks in about 9 seconds: the API routes (on both the dev server and the FastAPI app Render runs), search ranking, plans (inside the budget, never worse than today's rule in a bad week, same answer twice), the ledger (balanced to 0 paise, tamper detected, idempotent), sign-in and reset codes, and the website (every script parses, every file a page asks for exists, cache versions match, every string translated in all 17 languages with its placeholders). GitHub runs them on every push (`.github/workflows/tests.yml`). Node.js is needed for the website checks; without it they are skipped.
 
 **Measure smoothness:** add `?fps=1` to any page (for example `/?fps=1` or `/console.html?fps=1`) and press **Scroll test** in the box that appears. It reports the average frame rate, the 1% low and long frames on your own machine ([docs/CAPTURE.md](docs/CAPTURE.md)).
 
@@ -297,13 +298,13 @@ The ad's end card, drawn as a vector:
 | Booking history | ⚠️ **simulated**: TBO's real history is not public. Cities, airports, distances and FX are real |
 | Speed | ✅ 2 to 5 ms per answer after start-up · ~0.45 s for a new city's first plan · a cold start without saved answers takes a few seconds to warm |
 | Live weather and FX | ✅ with internet · ⚠️ shows "unavailable" offline |
-| SMS, WhatsApp, email, webhook alerts | ✅ code path complete · needs your Twilio or SMTP keys to send for real; otherwise `skipped_no_keys` |
-| Social and phone sign-in | ✅ implemented · needs your OAuth or Twilio keys; otherwise labelled demo codes and a "not configured" sheet |
+| SMS, WhatsApp, email, webhook alerts | ✅ code path complete · live on Render with Twilio (SMS, WhatsApp) and Brevo (email over HTTPS, since Render's free plan blocks SMTP); without keys, `skipped_no_keys` |
+| Social and phone sign-in | ✅ Google sign-in and phone codes live on Render · Microsoft, GitHub and Apple implemented, shown once their keys are added; without keys, labelled demo codes and a "not configured" sheet |
 | Translation | ✅ every on-screen string in all 17 languages, checked by the tests (the 15 packs beyond English and Hindi load only when chosen) · ⚠️ written by the team's assistant, native review recommended |
 | WebGL off, or the API down | ✅ the page stays usable; the landing demo falls back to a labelled simulation |
-| FastAPI entry point (`uvicorn app:app`) | ⚠️ not run in our test setup; `backend/dev_server.py` is the tested path |
+| FastAPI entry point (`uvicorn app:app`) | ✅ deployed on Render and tested by CI (every route, the status checks, the 404 page) · `backend/dev_server.py` shares the same request handler |
 | Browser testing | ✅ every page and city picker checked in a cloud browser · ✅ built-in frame-rate meter (`?fps=1`, Scroll test) · ⚠️ that cloud browser has no graphics card, so the 3D film's frame rate still needs one run on a real laptop ([docs/CAPTURE.md](docs/CAPTURE.md)) |
-| Automated tests | ✅ 36 tests in `tests/` (engine, ledger, sign-in, website files, translations), run by GitHub on every push · `/api/selftest` runs 7 timed checks on the live engine |
+| Automated tests | ✅ 44 tests in `tests/` (engine, ledger, sign-in, Brevo email, FastAPI routes, website files, translations), run by GitHub on every push · `/api/selftest` runs 7 timed checks on the live engine |
 | Photos | ✅ Wikimedia Commons photos plus one team photo · credited on the site's **Photo credits** page (`credits.html`, linked from every footer) and in [PHOTO_CREDITS.md](PHOTO_CREDITS.md) |
 | README tour | ⚠️ captured in a cloud browser without a graphics card, so the landing frames show the 2D fallback · [docs/CAPTURE.md](docs/CAPTURE.md) recaptures it in 3D in about 10 minutes |
 
@@ -315,11 +316,28 @@ Python · NumPy · pandas · scikit-learn (HistGradientBoosting) · SciPy (HiGHS
 
 ## Roadmap
 
-**Next (weeks):** read TBO's real booking export in place of the simulated history (`stockshock/data.py:history()`) · the 3D film's frame rate measured on a real laptop and the README tour recaptured in 3D ([docs/CAPTURE.md](docs/CAPTURE.md)) · native-speaker review of the translations.
+**Next (0–3 months, the pilot):** read TBO's real booking export in place of the simulated history (`stockshock/data.py:history()`) · the 3D film's frame rate measured on a real laptop and the README tour recaptured in 3D ([docs/CAPTURE.md](docs/CAPTURE.md)) · native-speaker review of the translations.
 
-**Then (months):** live supplier prices in place of the modelled buy-price index · per-agency risk limits and approval before a bulk booking · alerts when a booked week's forecast moves outside its band.
+**Then (3–9 months):** live supplier prices in place of the modelled buy-price index · per-agency risk limits and approval before a bulk booking · alerts when a booked week's forecast moves outside its band.
 
-**Later:** a TBO API connection that books the plan directly · a shared view for supplier and agency · the same engine for other perishable stock, such as event tickets and car rentals.
+**Later (9–18 months):** a TBO API connection that books the plan directly · a shared view for supplier and agency · the same engine for other perishable stock, such as event tickets and car rentals.
+
+## 🎬 Submission
+
+| | |
+|---|---|
+| **Video pitch (3 min 44 s)** | [docs/pitch.mp4](docs/pitch.mp4): the problem, how the engine decides, the proof, every module of the command centre, trust and what's next |
+| **10-slide deck** | Problem · solution · alignment with TBO's objectives · engine · proof · product · use cases and future plans · trust · what's next and team |
+| **Solution document** | Every feature module by module, architecture and API, proof and honest limits, security, how to try it, use cases, future plans and team |
+| **Live site** | https://stockshock.onrender.com · status checks at [/status.html](https://stockshock.onrender.com/status.html) |
+| **Code** | this repository · `python -m unittest discover -s tests -v` |
+
+### What changed for submission
+
+- **Email on Render:** codes and alerts go over Brevo's HTTPS API (`BREVO_API_KEY` + `EMAIL_FROM`), because Render's free plan blocks SMTP ports. SMTP still works for local runs.
+- **Status page on Render:** every engine route now reaches the engine on the FastAPI app too, so `/status.html` shows all 7 checks live (it showed "0 checks" before).
+- **A real 404 page** for mistyped addresses, and no more 404 noise in the browser console on a fresh clone.
+- **Repo tidy:** no Python cache or SQLite side files in git; 44 tests run on every push.
 
 ## Team
 
