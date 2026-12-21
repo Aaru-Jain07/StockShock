@@ -46,7 +46,10 @@ def main():
         for f in fields:
             k = f"{p}_{f}"
             env[k] = ask(k, secret=f == "CLIENT_SECRET", default=env.get(k, ""))
-    if input("Email password-reset codes by SMTP (e.g. Gmail app password)? [y/N] ").strip().lower() == "y":
+    if input("Email codes and alerts through Brevo's API (works on Render's free plan)? [y/N] ").strip().lower() == "y":
+        env["BREVO_API_KEY"] = ask("BREVO_API_KEY", secret=True, default=env.get("BREVO_API_KEY", ""))
+        env["EMAIL_FROM"] = ask("EMAIL_FROM (a sender address verified in Brevo)", default=env.get("EMAIL_FROM", ""))
+    elif input("Email password-reset codes by SMTP instead (e.g. Gmail app password; blocked on Render's free plan)? [y/N] ").strip().lower() == "y":
         for k, sec in [("SMTP_HOST", False), ("SMTP_PORT", False), ("SMTP_USER", False), ("SMTP_PASS", True), ("SMTP_FROM", False)]:
             env[k] = ask(k, secret=sec, default=env.get(k, "smtp.gmail.com" if k == "SMTP_HOST" else "587" if k == "SMTP_PORT" else ""))
     if input("Text phone sign-in codes by Twilio SMS? [y/N] ").strip().lower() == "y":

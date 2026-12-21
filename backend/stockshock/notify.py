@@ -7,7 +7,8 @@
 
 Environment:  SS_WEBHOOK_URL, SS_WEBHOOK_SECRET
               TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM (SMS), TWILIO_WHATSAPP_FROM (e.g. whatsapp:+14155238886)
-              SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM
+              BREVO_API_KEY + EMAIL_FROM (HTTPS; use this on Render's free plan, which blocks SMTP ports)
+              or SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM
               SS_ALERT_SMS_TO / SS_ALERT_EMAIL_TO / SS_ALERT_WHATSAPP_TO (defaults when the UI gives no recipient)"""
 from __future__ import annotations
 
@@ -54,7 +55,25 @@ def channels() -> dict:
     e = os.environ.get
     tw = bool(e("TWILIO_ACCOUNT_SID") and e("TWILIO_AUTH_TOKEN"))
     return {"webhook": bool(e("SS_WEBHOOK_URL")), "sms": tw and bool(e("TWILIO_FROM")),
-            "whatsapp": tw and bool(e("TWILIO_WHATSAPP_FROM")), "email": bool(e("SMTP_HOST") and e("SMTP_FROM"))}
+            "whatsapp": tw and bool(e("TWILIO_WHATSAPP_FROM")), "email": bool((e("BREVO_API_KEY") or e("SMTP_HOST")) and (e("EMAIL_FROM") or e("SMTP_FROM")))}
+
+
+def email_via() -> str:
+    """Which email route is live: Brevo's HTTPS API (works on Render's free plan, which blocks SMTP ports) or SMTP."""
+    e = os.environ.get
+    return "brevo" if e("BREVO_API_KEY") else "smtp" if e("SMTP_HOST") else ""
+
+
+def _brevo(sender: str, to: str, subject: str, text: str) -> None:
+    name, addr = ("STOCKSHOCK", sender)
+    if "<" in sender and sender.endswith(">"):
+        name, addr = sender[:sender.index("<")].strip() or "STOCKSHOCK", sender[sender.index("<") + 1:-1].strip()
+    body = json.dumps({"sender": {"name": name, "email": addr}, "to": [{"email": to}], "subject": subject, "textContent": text}).encode()
+    req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", data=body, method="POST",
+                                 headers={"api-key": os.environ["BREVO_API_KEY"], "Content-Type": "application/json", "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        if r.status >= 300:
+            raise RuntimeError(f"Brevo HTTP {r.status}")
 
 
 def _safe_url(url: str) -> str:
@@ -146,8 +165,13 @@ def _deliver(row) -> None:
             if r.status >= 300:
                 raise RuntimeError(f"Twilio HTTP {r.status}")
     elif row["channel"] == "email":
-        m = EmailMessage(); m["From"] = e("SMTP_FROM"); m["To"] = target; m["Subject"] = f"STOCKSHOCK · {msg['event']}"
-        m.set_content(msg["text"] + "\n\n" + json.dumps(msg["data"], indent=2, ensure_ascii=False))
+        sender, subject = e("EMAIL_FROM") or e("SMTP_FROM"), f"STOCKSHOCK · {msg['event']}"
+        text = msg["text"] + "\n\n" + json.dumps(msg["data"], indent=2, ensure_ascii=False)
+        if e("BREVO_API_KEY"):
+            _brevo(sender, target, subject, text)
+            return
+        m = EmailMessage(); m["From"] = sender; m["To"] = target; m["Subject"] = subject
+        m.set_content(text)
         with smtplib.SMTP(e("SMTP_HOST"), int(e("SMTP_PORT") or 587), timeout=8) as s:
             s.starttls()
             if e("SMTP_USER"):

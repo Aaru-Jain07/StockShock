@@ -128,7 +128,8 @@ uvicorn app:app --reload
 | Variable | Turns on | Without it |
 |---|---|---|
 | `TWILIO_ACCOUNT_SID` · `TWILIO_AUTH_TOKEN` · `TWILIO_FROM` · `TWILIO_WHATSAPP_FROM` | SMS and WhatsApp alerts | the alert is written to the outbox as `skipped_no_keys` and the screen says so |
-| `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `SMTP_FROM` | email alerts | same as above |
+| `BREVO_API_KEY` · `EMAIL_FROM` | email alerts and sign-in / password-reset codes over Brevo's HTTPS API (free, 300 a day). **Use this on Render's free plan, which blocks SMTP ports.** `EMAIL_FROM` must be a sender verified in Brevo | same as above |
+| `SMTP_HOST` `SMTP_PORT` `SMTP_USER` `SMTP_PASS` `SMTP_FROM` | the same email over SMTP (e.g. a Gmail app password), for local runs or a paid host | same as above |
 | `SS_WEBHOOK_URL` · `SS_WEBHOOK_SECRET` | HMAC-signed webhook alerts (https only, private addresses refused) | same as above |
 | `SS_ALERT_SMS_TO` · `SS_ALERT_EMAIL_TO` · `SS_ALERT_WHATSAPP_TO` | default alert recipients | you type a recipient in Live & alerts |
 | `GOOGLE_CLIENT_ID` (+ `_SECRET`) · `MICROSOFT_…` · `GITHUB_…` · `APPLE_…` | real social sign-in (`python others/setup_signin.py` walks you through it) | each provider opens a sheet that says it is not configured and offers a labelled demo account |

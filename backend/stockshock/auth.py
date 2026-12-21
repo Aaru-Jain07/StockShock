@@ -4,7 +4,7 @@
 - Passwords: PBKDF2-SHA256 (200k rounds, per-user salt), compared in constant time. Never stored or logged in clear.
 - Sessions: a random 32-byte token; only its SHA-256 is stored.
 - Reset / phone codes: 6 digits, only their hash is stored, 10-minute expiry, single use, 5 wrong tries burns the code,
-  at most 3 codes per address per 15 minutes. The code goes out by email (SMTP) or SMS (Twilio) from .env.
+  at most 3 codes per address per 15 minutes. The code goes out by email (Brevo API or SMTP) or SMS (Twilio) from .env.
   With no email/SMS keys on this server (a hackathon laptop), the API returns the code as `demo_code` and the UI shows
   it labelled as a demo, so the flow still works end to end. Set SS_AUTH_DEMO_CODES=0 to switch that off.
 - Social sign-in: Google with Google Identity Services (GOOGLE_CLIENT_ID; the ID token is verified with Google), and an
@@ -206,7 +206,7 @@ def forgot(email) -> dict:
     out["sent"] = sent
     if not sent and _demo_codes():
         out["demo_code"] = code
-        out["message"] = "Email isn't configured on this server (SMTP in .env), so the code is shown here for the demo."
+        out["message"] = "Email isn't configured on this server (BREVO_API_KEY or SMTP), so the code is shown here for the demo."
     return out
 
 
