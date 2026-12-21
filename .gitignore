@@ -3,3 +3,10 @@ backend/var/cache/
 backend/.env
 tests/__pycache__/
 docs/capture/
+
+# Python bytecode (rebuilt on every run)
+__pycache__/
+*.pyc
+# SQLite runtime side files (the data lives in stockshock.db)
+backend/var/*.db-wal
+backend/var/*.db-shm
