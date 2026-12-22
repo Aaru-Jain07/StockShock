@@ -12,15 +12,15 @@
 ![Cities](https://img.shields.io/badge/cities-171%2C567-9d7bff?style=for-the-badge&labelColor=07060f)
 ![Futures](https://img.shields.io/badge/futures%20per%20plan-60-3ee8a4?style=for-the-badge&labelColor=07060f)
 ![Languages](https://img.shields.io/badge/languages-17%20(13%20Indian)-ffe45c?style=for-the-badge&labelColor=07060f)
-![Version](https://img.shields.io/badge/version-v18-f4efe6?style=for-the-badge&labelColor=07060f)
+![Version](https://img.shields.io/badge/version-v21-f4efe6?style=for-the-badge&labelColor=07060f)
 
 **VoyageHack 4.0 · TBO Inventory Optimisation track**
 
 **Team _Table For Two_ — Aaradhya Jain · Aaditya Kore · Dwarkadas J. Sanghvi College of Engineering, Mumbai**
 
-<img src="docs/demo.gif" alt="STOCKSHOCK: ad intro → end-card tour → landing → live demo → sign-in → command centre → board → flights plan → portfolio → stress lab → ledger → live" width="88%">
+<img src="docs/demo.gif" alt="STOCKSHOCK, cut from the pitch video: the ad, the title, the season proof, the overview map, a hotel plan, buy more or less, the stress lab, the ledger, 17 languages, what is next" width="88%">
 
-**Live:** https://stockshock.onrender.com/
+**Live:** https://stockshock.onrender.com/ · **🎬 Video pitch:** [docs/pitch.mp4](docs/pitch.mp4) · **Deck, document and links:** [Submission ↓](#-submission)
 
 </div>
 
@@ -32,11 +32,10 @@
 |---|---|
 | **What it is** | A travel company pre-buys hotel rooms, flight seats, transfers and experiences weeks ahead. Buy too few and you sell out; buy too many and you are left with unsold stock. STOCKSHOCK forecasts demand for every product and week (likely, low and high), tests a buy plan on **60 possible futures**, and picks how much to buy with an optimiser that caps the worst-5% loss. It then books the plan into a **double-entry, hash-chained ledger** and proves it by replaying the same weeks a year earlier against today's rule. |
 | **Try it** | `python backend/dev_server.py` → http://localhost:8000 → **▶ Judges: 1-click demo + 2-minute tour**. That opens a labelled on-device demo account and walks the command centre in 8 steps. |
-| **Latest (v18)** | **New plan asks what you want to plan** (5 choices, keys 1 to 5) · **the command centre scrolls as one page** · **product-style buttons** · **a new ad**: a camera tour through a lens with aperture cuts, ending on the whole tour and a product walkthrough · **no slow first load**: every plan, radar and portfolio answers in a few milliseconds after start-up. [Details ↓](#-latest--v18) |
-| **Also new (v20)** | **City search** shows the best match right under every box · **44 automated tests**, run by GitHub on every push · a **`?fps=1` frame-rate meter** with a one-click scroll test · a **Photo credits** page linked from every footer · **every string in all 17 languages** (packs load only when chosen) |
-| **Measured** | After start-up, the catalog, radar, default plan, portfolio and world map each answer in **2 to 5 ms**; a new city's first plan takes **~0.45 s**, then **~2 ms**. Replaying Goa's weeks from a year earlier, the plan made **₹81.0 L** expected profit against **₹31.8 L** for today's rule, spending about half as much (on simulated booking history, see below). |
+| **Proof (computed live)** | The engine replays the **2025–26 season** for Goa, every 8-week window planned with only the data available then and scored on what sold: **₹1.83 Cr** profit against **₹87.1 L** for today's rule (**+110%**), with **31% less cash** tied up in pre-buys and **37% less money lost on unsold stock**. It beat today's rule in **19 of 23 windows** (2 tied, 2 lost). Open `/api/proof?dest=goa`, or the Stress lab for any city. Simulated booking history, see below. |
+| **Never worse** | A plan never expects to earn less, or to serve a **smaller share of demand**, than today's rule on the same 60 futures. If nothing beats today's rule, today's rule ships unchanged. |
+| **Measured** | After start-up the catalog, radar, default plan, portfolio and world map answer in **2 to 5 ms**; a new city's first plan takes **under a second**, then under 1 ms. **50 automated tests** run on every push. |
 | **Run it locally** | Python 3.10+ and `pip install numpy pandas scipy scikit-learn`, then `python backend/dev_server.py`. Every key is optional ([details ↓](#-run-it)). |
-| **Submission pack** | 🎬 [video pitch, 3 min 44 s](docs/pitch.mp4) · 📊 10-slide deck · 📄 solution document (links in [Submission](#-submission)) |
 | **Check it's working** | `status.html` runs 7 live checks (catalog, world search, forecast + buy plan, radar, world map, ledger chain, live feeds) and times each one. |
 | **Honest limits** | TBO's booking history is not public, so **the booking history is simulated**. Cities, airports, distances and exchange rates are real. Swap `data.history()` for TBO's export and the rest keeps working ([more ↓](#honest-capability-matrix)). |
 | **Team** | Table For Two — Aaradhya Jain · Aaditya Kore |
@@ -69,7 +68,20 @@ Run it locally (below), open http://localhost:8000 and press **▶ Judges: 1-cli
 | **Ledger** | Double-entry, hash-chained ledger in integer paise: verify, reconcile and export to CSV |
 | **Live & alerts** | 7-day weather and exchange rates per city, and alerts by SMS, WhatsApp, email or a signed webhook |
 
-## 🆕 Latest · v18
+## 🆕 Latest · v21
+
+| Change | What it adds | How to see it |
+|---|---|---|
+| **Proof computed live** | `/api/proof` replays a whole past season (2025–26) window by window. The landing's proof cards, the ad's comparison and the Stress lab's season line all read it; no figure is typed into the page. `frontend/data/proof-goa.json` is the engine's own answer, shown at once while a cold server wakes, and a test fails if it ever disagrees with the engine. | Landing → act 05 · Stress lab |
+| **A repeatable past** | The simulated booking history is drawn once over a fixed span and cut at "today", so the same week has the same numbers on every day and every machine (it used to re-roll as the date moved). | `tests/test_history_stable.py` |
+| **Availability floor** | A plan must serve at least the same share of demand as today's rule, so extra profit never comes from turning agents' customers away; when nothing beats today's rule, today's rule (rate-card prices and all) is what ships. | `tests/test_never_worse.py` |
+| **Wider band at peaks** | Festival and holiday weeks get a band widened by how much wilder their errors were in the training history; peak-week coverage went from 53–66% to 81–88%. | Stress lab → band coverage |
+| **Phones** | Real 375 px layout on the landing and the command centre (no zoomed-out page), a stacked Shock Meter, swipeable module tabs and a two-row top bar. | Any phone |
+| **Lighter** | Ad photos as WebP (6.8 MB → 3.6 MB), loaded a few at a time; a link-preview image for WhatsApp and LinkedIn. | First visit |
+
+<details><summary><b>Earlier versions (v10 to v20)</b></summary>
+
+**v18**
 
 | Change | What it adds | How to see it |
 |---|---|---|
@@ -81,7 +93,7 @@ Run it locally (below), open http://localhost:8000 and press **▶ Judges: 1-cli
 | **The end card plays the whole tour** | Like BriefReady's, the ad's end card is a tour, not just the logo. While STOCKSHOCK writes itself and the bolt strikes, the camera pulls back from the last photo until every photo of the ad sits on one wall, joined by a glowing route in the order you saw them. Then the logo lifts and a small command-centre window walks through the product in six screens: search a place, the weekly forecast with its likely range, 60 futures tested, the plan (buy, lock + live, live only), the Goa replay against today's rule, and the booking sealed in the ledger. The plan's numbers are an example on simulated demand and are labelled so. English and Hindi are written out. | `index.html?ad=1`, the last ~13 s |
 | **How it works** | The 3D camera frames the efficient frontier to the left of the act 03 text instead of under it. The guided tour's spotlight follows the page as it scrolls. | Landing → act 03 · ▶ in the top bar |
 
-<details><summary><b>Earlier versions (v10 to v17)</b></summary>
+**v10 to v17**
 
 | Version | Main changes |
 |---|---|
@@ -295,8 +307,9 @@ The ad's end card, drawn as a vector:
 |---|---|
 | Forecast, 60 futures, optimiser, safety net, replay, frontier, portfolio, radar, what-if, back-test | ✅ works offline · checked on the running engine |
 | Ledger (balanced to 0 paise, hash chain, illegal changes refused) | ✅ verified · `Verify chain` and `/api/selftest` |
-| Booking history | ⚠️ **simulated**: TBO's real history is not public. Cities, airports, distances and FX are real |
-| Speed | ✅ 2 to 5 ms per answer after start-up · ~0.45 s for a new city's first plan · a cold start without saved answers takes a few seconds to warm |
+| Booking history | ⚠️ **simulated**: TBO's real history is not public. Cities, airports, distances and FX are real. It is drawn once over a fixed span, so a past week never changes |
+| Proof figures | ✅ computed by the engine (`/api/proof`, the 2025–26 season); the landing shows the engine's saved answer at once and a test checks it matches |
+| Speed | ✅ 2 to 5 ms per answer after start-up · under a second for a new city's first plan · a cold start without saved answers takes a few seconds to warm |
 | Live weather and FX | ✅ with internet · ⚠️ shows "unavailable" offline |
 | SMS, WhatsApp, email, webhook alerts | ✅ code path complete · live on Render with Twilio (SMS, WhatsApp) and Brevo (email over HTTPS, since Render's free plan blocks SMTP); without keys, `skipped_no_keys` |
 | Social and phone sign-in | ✅ Google sign-in and phone codes live on Render · Microsoft, GitHub and Apple implemented, shown once their keys are added; without keys, labelled demo codes and a "not configured" sheet |
@@ -304,9 +317,9 @@ The ad's end card, drawn as a vector:
 | WebGL off, or the API down | ✅ the page stays usable; the landing demo falls back to a labelled simulation |
 | FastAPI entry point (`uvicorn app:app`) | ✅ deployed on Render and tested by CI (every route, the status checks, the 404 page) · `backend/dev_server.py` shares the same request handler |
 | Browser testing | ✅ every page and city picker checked in a cloud browser · ✅ built-in frame-rate meter (`?fps=1`, Scroll test) · ⚠️ that cloud browser has no graphics card, so the 3D film's frame rate still needs one run on a real laptop ([docs/CAPTURE.md](docs/CAPTURE.md)) |
-| Automated tests | ✅ 44 tests in `tests/` (engine, ledger, sign-in, Brevo email, FastAPI routes, website files, translations), run by GitHub on every push · `/api/selftest` runs 7 timed checks on the live engine |
+| Automated tests | ✅ 50 tests in `tests/` (engine, never-worse safety net, repeatable history, proof snapshot, ledger, sign-in, Brevo email, FastAPI routes, read-only deploys, website files, translations), run by GitHub on every push · `/api/selftest` runs 7 timed checks on the live engine |
 | Photos | ✅ Wikimedia Commons photos plus one team photo · credited on the site's **Photo credits** page (`credits.html`, linked from every footer) and in [PHOTO_CREDITS.md](PHOTO_CREDITS.md) |
-| README tour | ⚠️ captured in a cloud browser without a graphics card, so the landing frames show the 2D fallback · [docs/CAPTURE.md](docs/CAPTURE.md) recaptures it in 3D in about 10 minutes |
+| README tour | ✅ cut from the pitch video (`docs/pitch.mp4`) · ⚠️ its landing frames were captured without a graphics card, so they show the 2D fallback · [docs/CAPTURE.md](docs/CAPTURE.md) recaptures them in 3D |
 
 ## Tech & licences
 
@@ -326,9 +339,9 @@ Python · NumPy · pandas · scikit-learn (HistGradientBoosting) · SciPy (HiGHS
 
 | | |
 |---|---|
-| **Video pitch (3 min 44 s)** | [docs/pitch.mp4](docs/pitch.mp4): the problem, how the engine decides, the proof, every module of the command centre, trust and what's next |
-| **10-slide deck** | Problem · solution · alignment with TBO's objectives · engine · proof · product · use cases and future plans · trust · what's next and team |
-| **Solution document** | Every feature module by module, architecture and API, proof and honest limits, security, how to try it, use cases, future plans and team |
+| **Video pitch (3 min 58 s)** | [docs/pitch.mp4](docs/pitch.mp4): the problem, how the engine decides, the proof, every module of the command centre, trust and what's next |
+| **10-slide deck** | https://claude.ai/artifact/XiFc88udHWTmvLxPwU6eF7 · problem · solution · alignment with TBO's objectives · engine · proof · product · use cases and future plans · trust · what's next and team |
+| **Solution document** | https://claude.ai/artifact/QUQe5x8WrmYRMNfDEwZKu9 · every feature module by module, architecture and API, proof and honest limits, security, how to try it, use cases, future plans and team |
 | **Live site** | https://stockshock.onrender.com · status checks at [/status.html](https://stockshock.onrender.com/status.html) |
 | **Code** | this repository · `python -m unittest discover -s tests -v` |
 
@@ -337,7 +350,9 @@ Python · NumPy · pandas · scikit-learn (HistGradientBoosting) · SciPy (HiGHS
 - **Email on Render:** codes and alerts go over Brevo's HTTPS API (`BREVO_API_KEY` + `EMAIL_FROM`), because Render's free plan blocks SMTP ports. SMTP still works for local runs.
 - **Status page on Render:** every engine route now reaches the engine on the FastAPI app too, so `/status.html` shows all 7 checks live (it showed "0 checks" before).
 - **A real 404 page** for mistyped addresses, and no more 404 noise in the browser console on a fresh clone.
-- **Repo tidy:** no Python cache or SQLite side files in git; 44 tests run on every push.
+- **Repo tidy:** no Python cache or SQLite side files in git; 50 tests run on every push.
+- **Proof you can check:** the season figures are computed by the engine (`/api/proof`), the past no longer changes from day to day, a plan never serves a smaller share of demand than today's rule, and the band is wider in festival weeks.
+- **Phones and speed:** real phone layouts, WebP photos loaded a few at a time, and a link-preview image.
 
 ## Team
 
