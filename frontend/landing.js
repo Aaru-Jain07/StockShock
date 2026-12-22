@@ -202,8 +202,26 @@ function decode(el) {
     if (step >= total) { clearInterval(iv); nodes.forEach((o) => (o.n.nodeValue = o.t)); el.style.minHeight = keep; }
   }, 22);
 }
+// the proof cards: filled from the engine's season replay, then counted up when their act scrolls in
+const proofEls = $$("[data-proof]");
+function fillProof(p, recount) {
+  const w = p && p.windows, t = p && p.season_total;
+  if (!t) { if (!recount) proofEls.forEach((el) => { el.textContent = "—"; el.title = "the engine is waking up: reload in a minute"; }); return; }
+  const v = { uplift: Math.round(t.profit_uplift_pct), unsold: Math.round(-t.unsold_cost_change_pct), spend: Math.round(-t.spend_change_pct),
+              won: w.won, n: w.n };
+  proofEls.forEach((el) => {
+    const k = el.dataset.proof; if (!(k in v)) return;
+    if (k === "n") { el.textContent = String(v.n); return; }
+    if (recount && +el.dataset.count === v[k]) return;              // the live engine agrees: nothing to redo
+    el.dataset.count = v[k]; delete el.dataset.done; el.textContent = "0";
+    if (el.closest(".act.in")) countUp(el);   // already on screen: count now
+  });
+}
+(window.SS_PROOF || Promise.resolve(null)).then((p) => fillProof(p, false));
+(window.SS_PROOF_LIVE || Promise.resolve(null)).then((p) => { if (p) fillProof(p, true); });
+
 function countUp(el) {
-  if (el.dataset.done) return; el.dataset.done = 1;
+  if (el.dataset.done || el.dataset.count == null) return; el.dataset.done = 1;
   const to = +el.dataset.count;
   if (REDUCED) { el.textContent = fmt(to); return; }
   const t0 = performance.now();

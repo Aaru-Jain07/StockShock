@@ -37,7 +37,7 @@ DEFAULT_PLANS = ({"weeks": "8", "budget": "100", "risk": "balanced", "kinds": "f
                  {"weeks": "8", "budget": "100", "risk": "balanced", "kinds": "activity,transfer", "dest": "goa"})
 DEFAULT_PORTFOLIO = {"ids": "goa,dubai,bali,london", "budget_inr": "30000000", "weeks": "8", "risk": "balanced",
                      "kinds": "flight,hotel,activity,transfer"}
-_MEMO_ROUTES = {"plan", "replay", "frontier", "portfolio", "whatif", "backtest"}
+_MEMO_ROUTES = {"plan", "replay", "frontier", "portfolio", "whatif", "backtest", "proof"}
 
 
 _KEY_DEFAULTS = {"weeks": "8", "budget": "100", "risk": "balanced", "replay": "0"}
@@ -295,6 +295,13 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
                                      risk=str(params.get("risk", "balanced")),
                                      replay=str(params.get("replay", "0")) in ("1", "true", "True"),
                                      kinds=_kinds(params), budget_inr=_num(params.get("budget_inr"), None) or None)
+        if route == "proof":
+            d, kinds, risk = _dest(params), _kinds(params), str(params.get("risk", "balanced"))
+
+            def one(start):                  # the engine lock is taken per window, so the console never waits a whole season
+                with _LOCK:
+                    return service.replay_check(d, start, 8, 100, risk, kinds)
+            return 200, service.season_proof(d, kinds=kinds, risk=risk, runner=one)
         if route == "portfolio":
             with _LOCK:
                 return 200, service.portfolio(_resolve_many(_ids(params)), budget_inr=_num(params.get("budget_inr"), 5_000_000),
@@ -314,6 +321,7 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
                 for p in DEFAULT_PLANS:          # each module's first screen, exactly as the console asks for it
                     for r in ("plan", "replay", "frontier"):
                         handle(r, dict(p))
+                handle("proof", {"dest": "goa"})   # the landing's and the ad's proof figures
             out = service.warm(_resolve_many(ids) if ids else None, weeks=_num(params.get("weeks"), 8, int))
             _trim()
             return 200, out

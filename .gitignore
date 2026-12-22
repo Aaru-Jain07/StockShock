@@ -10,3 +10,4 @@ __pycache__/
 # SQLite runtime side files (the data lives in stockshock.db)
 backend/var/*.db-wal
 backend/var/*.db-shm
+backend/var/cache-build/

@@ -20,6 +20,8 @@
   const D = (id) => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const COMMONS = "https://commons.wikimedia.org/wiki/";
+  if (window.SS_PROOF) window.SS_PROOF.then((p) => { if (p && p.season_total && !window.SS_PROOF_V) window.SS_PROOF_V = p; });
+  if (window.SS_PROOF_LIVE) window.SS_PROOF_LIVE.then((p) => { if (p && p.season_total) window.SS_PROOF_V = p; });
   // src: a photo bundled with the app (always local, never fetched from Commons)
   const PHOTOS = [
     { file: "Lightning_in_Dallas_2015.jpg", lic: "Public domain", storm: true },
@@ -286,12 +288,16 @@
       });
     } },
     { r: "tour.r5", h: "tour.h5", v(box) {
-      [["tour.rule", 31.8, "old"], ["tour.ss", 81.0, "new"]].forEach((r, i) => {
-        const row = el("div", "rt-cmp " + r[2]), tr = el("div", "rt-track"), fill = el("b"), val = el("span", "rt-val", "₹0.0 L");
-        fill.style.setProperty("--w", (r[1] / 81 * 100).toFixed(1) + "%"); fill.style.setProperty("--d", i * 0.25 + "s"); tr.append(fill);
-        row.append(el("span", "rt-k", t(r[0])), tr, val); box.append(row); count(val, r[1], 600, (v) => "₹" + v.toFixed(1) + " L", 100 + i * 150);
+      // the engine's own season replay (proof.js -> /api/proof): today's rule vs STOCKSHOCK over 2025-26, never typed in
+      const P = window.SS_PROOF_V, inr = window.SS_INR || ((v) => "₹" + (v / 1e5).toFixed(1) + " L");
+      const td = P ? P.season_total.today_profit : 0, ss = P ? P.season_total.stockshock_profit : 0, top = Math.max(td, ss, 1);
+      [["tour.rule", td, "old"], ["tour.ss", ss, "new"]].forEach((r, i) => {
+        const row = el("div", "rt-cmp " + r[2]), tr = el("div", "rt-track"), fill = el("b"), val = el("span", "rt-val", P ? inr(0) : "—");
+        fill.style.setProperty("--w", (P ? Math.max(r[1], 0) / top * 100 : 50).toFixed(1) + "%"); fill.style.setProperty("--d", i * 0.25 + "s"); tr.append(fill);
+        row.append(el("span", "rt-k", t(r[0])), tr, val); box.append(row); if (P) count(val, r[1], 600, inr, 100 + i * 150);
       });
-      const d = el("p", "rt-big up"), b = el("b", null, "+₹0.0 L"); d.append(b, " " + t("tour.replay")); box.append(d); count(b, 49.2, 600, (v) => "+₹" + v.toFixed(1) + " L", 450);
+      const d = el("p", "rt-big up"), b = el("b", null, P ? "+" + inr(0) : "—"); d.append(b, " " + t("tour.replay")); box.append(d);
+      if (P) count(b, ss - td, 600, (v) => "+" + inr(v), 450);
     } },
     { r: "tour.r6", h: "tour.h6", v(box) {
       const ch = el("div", "rt-chain");

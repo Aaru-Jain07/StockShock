@@ -58,10 +58,17 @@ def fit_predict(df: pd.DataFrame, cutoff: str, calib_weeks: int = 20) -> pd.Data
     lo_r, hi_r = float(np.quantile(resid, 0.06)), float(np.quantile(resid, 0.94))
     # level correction: buying needs the right average, not just the log-median
     level = float(cal["demand"].sum() / max(np.expm1(m_cal.predict(cal[FEATURES])).sum(), 1))
-    mid = _model(train).predict(test[FEATURES])
+    m_all = _model(train)
+    mid = m_all.predict(test[FEATURES])
+    # festival and holiday weeks swing far more than the ordinary weeks the band is calibrated on, so their band is
+    # widened by how much wider their errors were over the whole training history (measured, capped at 3x)
+    lo_w, hi_w = _peak_widen(train, m_all)
+    peak = test["festival_week"].to_numpy() == 1
+    lo = np.where(peak, min(lo_r, -0.08) * lo_w, min(lo_r, -0.08))
+    hi = np.where(peak, max(hi_r, 0.08) * hi_w, max(hi_r, 0.08))
     test["p50"] = np.clip(np.expm1(mid) * level, 0, None)
-    test["p10"] = np.clip(np.expm1(mid + min(lo_r, -0.08)) * level, 0, None)
-    test["p90"] = np.expm1(mid + max(hi_r, 0.08)) * level
+    test["p10"] = np.clip(np.expm1(mid + lo) * level, 0, None)
+    test["p90"] = np.expm1(mid + hi) * level
     # keep the three quantiles in order, and put the trend back
     q = np.sort(test[["p10", "p50", "p90"]].to_numpy(), axis=1) * test["_trend"].to_numpy()[:, None]
     test[["p10", "p50", "p90"]] = q
@@ -70,6 +77,17 @@ def fit_predict(df: pd.DataFrame, cutoff: str, calib_weeks: int = 20) -> pd.Data
     # seasonal-naive baseline: same week last year, grown by the average yearly trend
     test["naive"] = (test["lag52"] * g).fillna(test["p50"])
     return test.drop(columns=["demand_raw", "_trend"])
+
+
+def _peak_widen(train: pd.DataFrame, model) -> tuple[float, float]:
+    """How much wider the model's errors are in festival weeks than in ordinary weeks (low side, high side)."""
+    r = np.log1p(train["demand"].to_numpy()) - model.predict(train[FEATURES])
+    pk = train["festival_week"].to_numpy() == 1
+    if pk.sum() < 8 or (~pk).sum() < 20:
+        return 1.0, 1.0
+    lo = abs(float(np.quantile(r[pk], 0.06))) / max(abs(float(np.quantile(r[~pk], 0.06))), 1e-3)
+    hi = abs(float(np.quantile(r[pk], 0.94))) / max(abs(float(np.quantile(r[~pk], 0.94))), 1e-3)
+    return float(np.clip(lo, 1.0, 3.0)), float(np.clip(hi, 1.0, 3.0))
 
 
 def sample_scenarios(row: pd.Series, n: int, rng: np.random.Generator) -> np.ndarray:

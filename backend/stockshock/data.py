@@ -16,20 +16,23 @@ import pandas as pd
 
 # week-start (Monday) dates of the weeks each festival or holiday lifts leisure travel
 FESTIVALS = {
-    "Diwali": ["2023-11-06", "2024-10-28", "2025-10-20", "2026-11-02"],
-    "Holi": ["2023-03-06", "2024-03-25", "2025-03-10", "2026-03-02"],
+    "Diwali": ["2023-11-06", "2024-10-28", "2025-10-20", "2026-11-02", "2027-10-25", "2028-10-16"],
+    "Holi": ["2023-03-06", "2024-03-25", "2025-03-10", "2026-03-02", "2027-03-22", "2028-03-06"],
     "Christmas & New Year": ["2022-12-26", "2023-12-25", "2024-12-23", "2024-12-30", "2025-12-22", "2025-12-29",
-                             "2026-12-21", "2026-12-28"],
+                             "2026-12-21", "2026-12-28", "2027-12-20", "2027-12-27", "2028-12-18", "2028-12-25"],
     "Summer holidays": ["2023-05-22", "2023-05-29", "2023-06-05", "2024-05-20", "2024-05-27", "2024-06-03",
-                        "2025-05-19", "2025-05-26", "2025-06-02", "2026-05-18", "2026-05-25", "2026-06-01"],
-    "Puja holidays": ["2023-10-16", "2024-10-07", "2025-09-29", "2026-10-19"],
-    "Republic Day long weekend": ["2024-01-22", "2025-01-27", "2026-01-26", "2027-01-25"],
+                        "2025-05-19", "2025-05-26", "2025-06-02", "2026-05-18", "2026-05-25", "2026-06-01", "2027-05-17", "2027-05-24", "2027-05-31", "2028-05-22", "2028-05-29", "2028-06-05"],
+    "Puja holidays": ["2023-10-16", "2024-10-07", "2025-09-29", "2026-10-19", "2027-10-11", "2028-09-25"],
+    "Republic Day long weekend": ["2024-01-22", "2025-01-27", "2026-01-26", "2027-01-25", "2028-01-24", "2029-01-22"],
 }
 FEST_BY_WEEK = {pd.Timestamp(d): name for name, ds in FESTIVALS.items() for d in ds}
 # how strongly each destination type reacts to Indian holidays
 FEST_SENSITIVITY = {"metro": 0.25, "europe": 0.6, "gulf": 0.8}
 
 HISTORY_START = "2023-01-02"
+# the simulated history is always drawn over this whole span and then cut at `until`, so a past week never changes
+# when "today" moves (it used to be drawn up to `until`, so every day re-rolled the whole past)
+HISTORY_END = "2029-12-31"
 
 # share of bookings that cancel before travel, by product kind (business trips cancel more)
 CANCEL_RATE = {"hotel": 0.12, "flight": 0.07, "activity": 0.05, "transfer": 0.04}
@@ -62,8 +65,16 @@ def _calendar(until: pd.Timestamp):
 
 
 def history(dest: dict, products: list[dict], seed: int, until: pd.Timestamp) -> pd.DataFrame:
+    until = pd.Timestamp(until)
+    if until > pd.Timestamp(HISTORY_END):
+        raise ValueError(f"history runs to {HISTORY_END}")
+    df = _history_full(dest, products, seed)
+    return df[df["week"] <= until].reset_index(drop=True)
+
+
+def _history_full(dest: dict, products: list[dict], seed: int) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
-    dates, fest, fest_names = _calendar(pd.Timestamp(until))
+    dates, fest, fest_names = _calendar(pd.Timestamp(HISTORY_END))
     n = len(dates)
     sens = FEST_SENSITIVITY.get(dest["type"], 1.0)
     t = np.arange(n) / 52

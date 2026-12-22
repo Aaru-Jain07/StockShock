@@ -85,6 +85,15 @@
     if (withBacktest || lab.btKey !== key) {
       lab.btKey = key; $("#btMeta").textContent = "…";
       try { const b = await getJSON(`${API}/backtest?${q}`); renderBacktest(b); } catch (e) { $("#btMeta").textContent = e && e.error ? e.error : "engine offline"; }
+      // the whole 2025-26 season for the same city and products, so one window is never read as the whole story
+      const sq = q.replace(/&weeks=\d+/, ""), mine = lab.btKey; $("#btSeason").textContent = "2025–26 season: replaying every 8-week window…";
+      getJSON(`${API}/proof?${sq}`).then((p) => {
+        if (lab.btKey !== mine) return;
+        const w = p.windows, t = p.season_total, up = t.profit_uplift_pct;
+        $("#btSeason").textContent = `2025–26 season, ${p.destination.name}: STOCKSHOCK beat today's rule in ${w.won} of ${w.n} 8-week windows`
+          + ` (${w.tied} tied, ${w.lost} lost) and made ${inr(t.stockshock_profit)} vs ${inr(t.today_profit)} over 48 weeks`
+          + (up == null ? "." : ` (${up >= 0 ? "+" : ""}${up}%).`) + " The chart below is one of those windows.";
+      }).catch(() => { if (lab.btKey === mine) $("#btSeason").textContent = ""; });
     }
   }
   function renderWhatif(w) {
@@ -122,7 +131,7 @@
     path(B, "#ff3d81", 1.6, "4 4"); path(A, "#ffd21f", 2.4);
     r.week_labels.forEach((w, i) => { if (i % 2) return; const tx = sv("text", { x: X(i), y: 204, "text-anchor": "middle" }, svg); tx.textContent = new Date(w + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" }); });
     const m = r.metrics;
-    $("#btMeta").textContent = `${r.destination.name} · ${r.weeks} weeks from ${r.start}`;
+    $("#btMeta").textContent = `one window: ${r.destination.name} · ${r.weeks} weeks from ${r.start} (this time last year)`;
     const k = $("#btKpis"); k.textContent = "";
     k.append(metric("Win rate", m.win_rate + "%", m.win_rate >= 50 ? "good" : "bad", "weeks beating today's rule", "var(--volt)"),
       metric("Excess profit", inr(m.excess, true), m.excess >= 0 ? "good" : "bad", `${inr(m.total_stockshock)} vs ${inr(m.total_today)}`, "var(--good)"),

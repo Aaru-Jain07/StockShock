@@ -66,6 +66,7 @@ def whatif(dest: dict, start=None, weeks=8, budget_pct=100, risk="balanced", kin
     start_ts = S._start(start)
     _, items, scen, today_items, scen_base = S._get_window(dest, start_ts, int(weeks), kinds)
     res, _, _ = S._optimise((items, scen, today_items, scen_base), float(budget_pct), risk, budget_inr)
+    items, scen = S._settle((items, scen, today_items, scen_base), res)
     q_today = S._today_q(items, budget_inr)
     dm = (1 + shock) * (1 + price) ** (-ELASTICITY)          # demand after the shock and our own price move
     a = _risk(items, res["q"], np.round(scen * dm), 1 + price)
@@ -86,6 +87,7 @@ def backtest(dest: dict, start=None, weeks=8, budget_pct=100, risk="balanced", k
     start_ts = S._start(start)
     _, items, scen, today_items, scen_base = S._get_window(dest, start_ts, int(weeks), kinds, year_back=True)
     res, _, _ = S._optimise((items, scen, today_items, scen_base), float(budget_pct), risk, budget_inr)
+    items, scen = S._settle((items, scen, today_items, scen_base), res)
     base = items["demand"].to_numpy(float)[:, None]
     actual = np.round(base * items["demand_mult"].to_numpy()[:, None])
     pa = _profit_matrix(items, res["q"], actual)[:, 0]

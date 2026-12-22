@@ -171,6 +171,9 @@ def _today_q(items: pd.DataFrame, budget_inr: float | None) -> np.ndarray:
     return _round(q * budget_inr / spend) if budget_inr and spend > budget_inr else q
 
 
+SERVE_MARGINS = (0.01, 0.025, 0.04)
+
+
 def _optimise(W, budget_pct: float, risk: str, budget_inr: float | None = None, q_today=None):
     items, scen, today_items, scen_base = W
     q_today = _today_q(items, budget_inr) if q_today is None else q_today
@@ -179,17 +182,50 @@ def _optimise(W, budget_pct: float, risk: str, budget_inr: float | None = None, 
     cfg = RISK.get(risk, RISK["balanced"])
     cap = None if cfg["cap"] is None else today["cvar95_loss"] + cfg["cap"] * abs(today["cvar95_loss"])
     w = cfg["w"] or None
+    base = evaluate(items, q_today, scen)
+    # availability floor: serve at least the same share of demand as today's rule does, so the extra profit never comes
+    # from turning agents' customers away (a small margin covers rounding the plan to blocks of 5)
+    rate = float(today["served_units"]) / max(float(today["demand_units"]), 1)
+
+    def ok(r):
+        if "exp_profit" not in r:
+            return False
+        share = float(r["served_units"]) / max(float(r["demand_units"]), 1)
+        return r["exp_profit"] >= today["exp_profit"] and share >= rate - 1e-6
+
     res = None
-    for c in (cap, None):
-        res = solve(items, scen, budget=budget, risk_cap=c, risk_weight=w, time_limit=8, relax=True)
-        if "exp_profit" in res:
+    for m in SERVE_MARGINS:                 # rounding to blocks of 5 can cost a little service, so tighten until it holds
+        floor = rate * (1 + m) * float(base["demand_units"])
+        for c in (cap, None):
+            res = solve(items, scen, budget=budget, risk_cap=c, risk_weight=w, time_limit=8, relax=True, min_served=floor)
+            if "exp_profit" in res:
+                break
+        if ok(res):
             break
-    # safety net: the plan must never be worse than today's rule on the same scenarios (it is always feasible)
+    if "exp_profit" not in res:
+        for c in (cap, None):
+            res = solve(items, scen, budget=budget, risk_cap=c, risk_weight=w, time_limit=8, relax=True)
+            if "exp_profit" in res:
+                break
+    # safety net: the plan must never be worse than today's rule as it runs today (rate-card prices, same futures),
+    # in expected profit or in the share of demand served; if it would be, today's rule itself is what ships
     if "exp_profit" in res:
-        base = evaluate(items, q_today, scen)
-        if base["exp_profit"] > res["exp_profit"] and (cap is None or base["cvar95_loss"] <= cap):
-            res = {**res, **base, "q": np.asarray(q_today, float), "fallback": True}
+        if not ok(res):
+            if ok(base) and (cap is None or base["cvar95_loss"] <= cap):     # today's quantities at our prices still win
+                res = {**res, **base, "q": np.asarray(q_today, float), "fallback": True}
+            else:                                                           # nothing beats today's rule: ship it as is
+                res = {**res, **today, "q": np.asarray(q_today, float), "fallback": True, "rate_card": True}
     return res, today, budget
+
+
+def _settle(W, res):
+    """The lines and futures a result is scored on: ours (repriced), or the rate card when the safety net shipped
+    today's rule unchanged."""
+    items, scen, today_items, scen_base = W
+    if not res.get("rate_card"):
+        return items, scen
+    return items.assign(sell_price=items["sell_list"], price_mult=1.0, demand_mult=1.0,
+                        p10=items["p10_list"], p50=items["p50_list"], p90=items["p90_list"]), scen_base
 
 
 def _drivers(r) -> list[str]:
@@ -298,6 +334,7 @@ def plan(dest: dict, start: str | None = None, weeks: int = 8, budget_pct: float
     W = (items, scen, today_items, scen_base)
     items["q_today"] = _today_q(items, budget_inr)
     res, today, budget = _optimise(W, budget_pct, risk, budget_inr)
+    items, scen = _settle(W, res)
     items = _annotate(items, res["q"])
     compare = {}
     for rk in RISK:
@@ -334,13 +371,54 @@ def replay_check(dest: dict, start: str | None = None, weeks: int = 8, budget_pc
     start_ts = _start(start)
     _, items, scen, today_items, scen_base = _get_window(dest, start_ts, int(weeks), kinds, year_back=True)
     res, _, _ = _optimise((items, scen, today_items, scen_base), float(budget_pct), risk, budget_inr)
+    items, scen = _settle((items, scen, today_items, scen_base), res)
     actual_base = items["demand"].to_numpy(float)[:, None]
     actual = np.round(actual_base * items["demand_mult"].to_numpy()[:, None])   # what would have sold at our prices
     ss = evaluate(items, res["q"], actual)
     td = evaluate(today_items, _today_q(items, budget_inr), actual_base)   # same rupee budget for both
-    return {"start": (start_ts - pd.Timedelta(weeks=52)).strftime("%Y-%m-%d"), "stockshock": _kpis(ss), "today": _kpis(td),
+    return {"start": (start_ts - pd.Timedelta(weeks=52)).strftime("%Y-%m-%d"),
+            "stockshock": {**_kpis(ss), "unsold_cost": round(ss["unsold_cost"])},
+            "today": {**_kpis(td), "unsold_cost": round(td["unsold_cost"])},
             "profit_gain": round(ss["exp_profit"] - td["exp_profit"]),
             "unsold_cut_units": round(float(td["unsold_units"] - ss["unsold_units"]), 1)}
+
+
+# the proof season: fixed dates, so the figures quoted in the deck, document and video always match the live site
+SEASON = {"label": "2025–26", "start": "2025-09-01", "end": "2026-08-31"}
+
+
+def season_proof(dest: dict, kinds: list | None = None, risk: str = "balanced", runner=None) -> dict:
+    """Replay a whole past season, planned week by week with only the data available then, scored on what sold.
+
+    blocks: back-to-back 8-week windows (48 weeks, no week counted twice) -> season totals.
+    windows: an 8-week window starting every 2 weeks -> how often the plan beat today's rule."""
+    s0, end = pd.Timestamp(SEASON["start"]), pd.Timestamp(SEASON["end"])
+    yr = pd.Timedelta(weeks=52)
+    run = runner or (lambda st: replay_check(dest, st, 8, 100, risk, kinds))
+    starts = []
+    ws = s0
+    while ws + pd.Timedelta(weeks=8) <= end + pd.Timedelta(days=1):
+        starts.append(ws); ws += pd.Timedelta(weeks=2)
+    wins = [run((w + yr).strftime("%Y-%m-%d")) for w in starts]
+    blocks = wins[0::4][:6]          # every 4th window is back-to-back with the last: 6 x 8 = 48 weeks, none counted twice
+    tot = lambda rs, side, k: float(sum(r[side][k] for r in rs))
+    pct = lambda a, b: round((a - b) / abs(b) * 100, 1) if b else None
+    served = lambda side: round(sum(r[side]["served_pct"] * r[side]["spend"] for r in blocks) / max(tot(blocks, side, "spend"), 1), 1)
+    gains = [r["profit_gain"] for r in wins]
+    ss_p, td_p = tot(blocks, "stockshock", "expected_profit"), tot(blocks, "today", "expected_profit")
+    return {"season": SEASON, "destination": {"id": dest["id"], "name": dest["name"]}, "risk": risk, "kinds": kinds or [],
+            "season_total": {"stockshock_profit": round(ss_p), "today_profit": round(td_p), "profit_uplift_pct": pct(ss_p, td_p),
+                             "stockshock_spend": round(tot(blocks, "stockshock", "spend")), "today_spend": round(tot(blocks, "today", "spend")),
+                             "spend_change_pct": pct(tot(blocks, "stockshock", "spend"), tot(blocks, "today", "spend")),
+                             "unsold_cost_change_pct": pct(tot(blocks, "stockshock", "unsold_cost"), tot(blocks, "today", "unsold_cost")),
+                             "weeks": 48},
+            "windows": {"n": len(wins), "won": sum(g > 0 for g in gains), "tied": sum(g == 0 for g in gains),
+                        "lost": sum(g < 0 for g in gains), "median_gain": round(float(np.median(gains))) if gains else 0,
+                        "worst_gain": round(min(gains)) if gains else 0, "best_gain": round(max(gains)) if gains else 0,
+                        "rows": [{"start": r["start"], "stockshock": r["stockshock"]["expected_profit"], "today": r["today"]["expected_profit"],
+                                  "gain": r["profit_gain"]} for r in wins]},
+            "honest": "Booking history is simulated (TBO's is not public). Each window is planned with only the data available "
+                      "before it and scored on what sold; both plans get the same rupee budget."}
 
 
 def frontier(dest: dict, start: str | None = None, weeks: int = 8, budget_pct: float = 100, kinds: list | None = None,
@@ -419,6 +497,7 @@ def portfolio(dests: list[dict], budget_inr: float, start: str | None = None, we
     with ThreadPoolExecutor(len(order)) as ex:     # HiGHS releases the GIL, so the three risk levels solve side by side
         outs = list(ex.map(lambda rk: _optimise(W, 100, rk, budget_inr, q_today), order))
     res, today, budget = outs[0]
+    items, scen = _settle(W, res)
     items = _annotate(items, res["q"])
     items["spend"] = items["q"] * items["unit_cost"]
     compare = {rk: {**_kpis(o[0]), "units": int(np.sum(o[0]["q"]))} for rk, o in zip(order, outs)}

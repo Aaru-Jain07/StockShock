@@ -18,15 +18,15 @@
 <link rel="prefetch" href="console.html">
 <link rel="stylesheet" href="style.css?v=17">
 <link rel="stylesheet" href="landing.css?v=17">
-<link rel="stylesheet" href="v9.css?v=21">
+<link rel="stylesheet" href="v9.css?v=22">
 <link rel="stylesheet" href="lite.css?v=17">
 <link rel="stylesheet" href="v18.css?v=27">
 <link rel="manifest" href="manifest.webmanifest">
-<script src="i18n.js?v=16"></script>
+<script src="i18n.js?v=17"></script>
 <script src="i18n-in.js?v=15"></script>
 <script src="i18n-v14.js?v=15"></script>
 <script src="i18n-v16.js?v=16"></script>
-<script src="i18n-v18.js?v=19"></script>
+<script src="i18n-v18.js?v=20"></script>
 <script src="i18n-v20.js?v=5"></script>
 </head>
 <body class="has-reel on-landing">
@@ -242,10 +242,11 @@
         <p class="act-no"><b>05</b><span data-i18n="pr.k">PROOF</span></p>
         <h2 data-scramble><span data-i18n="pr.h"></span></h2>
         <div class="proof">
-          <div class="xcard pf" style="--c:var(--volt)"><b>+<span data-count="80">0</span>%</b><p data-i18n="pr.1"></p></div>
-          <div class="xcard pf" style="--c:var(--cyan)"><b>−<span data-count="67">0</span>%</b><p data-i18n="pr.2"></p></div>
-          <div class="xcard pf" style="--c:var(--violet)"><b>−<span data-count="38">0</span>%</b><p data-i18n="pr.3"></p></div>
-          <div class="xcard pf" style="--c:var(--pink)"><b><span data-count="41">0</span>/44</b><p data-i18n="pr.4"></p></div>
+          <!-- computed by the engine (/api/proof via proof.js), never typed in -->
+          <div class="xcard pf" style="--c:var(--volt)"><b>+<span data-proof="uplift">—</span>%</b><p data-i18n="pr.1"></p></div>
+          <div class="xcard pf" style="--c:var(--cyan)"><b>−<span data-proof="unsold">—</span>%</b><p data-i18n="pr.2"></p></div>
+          <div class="xcard pf" style="--c:var(--violet)"><b>−<span data-proof="spend">—</span>%</b><p data-i18n="pr.3"></p></div>
+          <div class="xcard pf" style="--c:var(--pink)"><b><span data-proof="won">—</span>/<span data-proof="n">—</span></b><p data-i18n="pr.4"></p></div>
         </div>
         <p class="caveat" data-i18n="pr.caveat"></p>
         <div class="mods">
@@ -293,12 +294,13 @@
 
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="proof.js?v=2"></script>
 <script src="ad-sound.js?v=20" defer></script>
-<script src="lens.js?v=24" defer></script>
+<script src="lens.js?v=26" defer></script>
 <script src="meter.js?v=15" defer></script>
 <script src="volt.js?v=16" defer></script>
 <script src="film2d.js?v=25" defer></script>
-<script type="module" src="landing.js?v=27"></script>
+<script type="module" src="landing.js?v=29"></script>
 <script src="fps.js?v=1" defer></script>
 <script src="sw-register.js?v=16" defer></script>
 </body>

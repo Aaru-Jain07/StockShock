@@ -1,0 +1,29 @@
+"""The proof figures the landing shows first (frontend/data/proof-goa.json) must be exactly what the engine computes."""
+import json
+import os
+import unittest
+
+from tests import _env  # noqa: F401
+
+from stockshock import service
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class ProofSnapshot(unittest.TestCase):
+    def test_committed_proof_matches_the_engine(self):
+        with open(os.path.join(ROOT, "frontend", "data", "proof-goa.json"), encoding="utf-8") as f:
+            saved = json.load(f)
+        live = service.season_proof(service.resolve("goa", None))
+        self.assertEqual(saved["season_total"], live["season_total"], "run python others/build_proof.py")
+        self.assertEqual({k: v for k, v in saved["windows"].items()}, live["windows"], "run python others/build_proof.py")
+
+    def test_never_ships_worse_on_its_own_forecast_but_replay_is_honest(self):
+        live = service.season_proof(service.resolve("goa", None))
+        w = live["windows"]
+        self.assertEqual(w["won"] + w["tied"] + w["lost"], w["n"])
+        self.assertGreater(live["season_total"]["profit_uplift_pct"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

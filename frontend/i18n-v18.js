@@ -16,7 +16,7 @@
     "tour.okk": "fits", "tour.left": "leftover", "tour.sell": "sell-out",
     "tour.fl": "Flights", "tour.ho": "Hotels", "tour.ex": "Experiences", "tour.seats": "seats", "tour.rooms": "rooms",
     "tour.buy": "BUY", "tour.lock": "LOCK + LIVE", "tour.live": "LIVE ONLY",
-    "tour.rule": "Today's rule", "tour.ss": "STOCKSHOCK", "tour.replay": "Goa replay, simulated history",
+    "tour.rule": "Today's rule", "tour.ss": "STOCKSHOCK", "tour.replay": "Goa, 2025–26 season replayed (simulated history)",
     "tour.block": "Block", "tour.booked": "BOOKED · ledger verified",
   };
   const hi = {
@@ -34,7 +34,7 @@
     "tour.okk": "ठीक", "tour.left": "बचा हुआ", "tour.sell": "सब बिका",
     "tour.fl": "फ़्लाइट", "tour.ho": "होटल", "tour.ex": "अनुभव", "tour.seats": "सीटें", "tour.rooms": "कमरे",
     "tour.buy": "खरीदें", "tour.lock": "लॉक + लाइव", "tour.live": "सिर्फ़ लाइव",
-    "tour.rule": "आज का नियम", "tour.ss": "STOCKSHOCK", "tour.replay": "गोवा रीप्ले, सिम्युलेटेड इतिहास",
+    "tour.rule": "आज का नियम", "tour.ss": "STOCKSHOCK", "tour.replay": "गोवा, 2025–26 सीज़न का रीप्ले (सिम्युलेटेड इतिहास)",
     "tour.block": "ब्लॉक", "tour.booked": "बुक हुआ · लेजर सत्यापित",
   };
   I18N.extend({ en, hi });
