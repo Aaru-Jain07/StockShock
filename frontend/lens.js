@@ -29,7 +29,7 @@
     { file: "İstanbul_Havalimanı_Airport_2019_16.jpg", lic: "CC BY-SA 3.0 DE · Arne Müseler", dest: "dubai", kind: "flight" },
     { file: "Departures_board_at_Miami_Airport_in_Florida,_US.jpg", lic: "CC BY-SA 2.0", dest: "singapore", kind: "flight" },
     { file: "Diamonds_Thudufushi_Beach_and_Water_Villas,_May_2017_-08.jpg", lic: "CC BY-SA 4.0 · Martin Falbisoner", dest: "maldives", kind: "hotel" },
-    { src: "reel/dubai.jpg", title: "Dubai · Sheikh Zayed Road at blue hour", lic: "team photo", dest: "dubai", kind: "hotel" },
+    { src: "reel/dubai.webp", title: "Dubai · Sheikh Zayed Road at blue hour", lic: "team photo", dest: "dubai", kind: "hotel" },
     { file: "Lightning_striking_the_Eiffel_Tower_-_NOAA.jpg", lic: "Public domain · NOAA", dest: "paris", kind: "activity", storm: true },
     { file: "İstanbul_Yeni_Havalimanı_airport_Dec_2019.jpg", lic: "CC BY-SA 4.0", dest: "london", kind: "flight" },
     { file: "Palolem_sunset.jpg", lic: "see Commons page", dest: "goa", kind: "hotel" },
@@ -70,13 +70,14 @@
 
   /* ------------------------------------------------------------ photos: local → Commons → drawn scene, decoded before use ------------------------------------------------------------ */
   const remote = (f) => `${COMMONS}Special:FilePath/${encodeURIComponent(f)}?width=${LITE ? 1280 : 1920}`;
-  const local = (i) => `reel/${String(i + 1).padStart(2, "0")}.jpg`;
+  const local = (i) => `reel/${String(i + 1).padStart(2, "0")}.webp`;   // WebP: about half the bytes of the JPEGs
+  const localJpg = (i) => `reel/${String(i + 1).padStart(2, "0")}.jpg`;   // a freshly downloaded reel (fetch script) may still be JPEG
   const hasLocal = fetch("reel/index.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : {})).then((j) => !!(j && j.local)).catch(() => false);   // the manifest always exists, so no 404 on a fresh clone
   const cache = new Map();
   function want(i) {
     if (cache.has(i)) return cache.get(i);
     const pr = hasLocal.then((L) => new Promise((res) => {
-      const ph = PHOTOS[i], tries = ph.src ? [ph.src] : L ? [local(i), remote(ph.file)] : [remote(ph.file)]; let k = 0;
+      const ph = PHOTOS[i], tries = ph.src ? [ph.src] : L ? [local(i), localJpg(i), remote(ph.file)] : [remote(ph.file)]; let k = 0;
       const im = new Image(); im.decoding = "async";
       const next = () => { if (k >= tries.length) return res(null); im.src = tries[k++]; if (im.decode) im.decode().then(() => res(im.src), next); else { im.onload = () => res(im.src); im.onerror = next; } };
       next();
@@ -104,11 +105,15 @@
   }
   function build(list) {
     world.textContent = "";
+    // only the first photos load straight away; the rest follow one after another, so the first paint isn't waiting on
+    // every photo of the ad (they used to be fetched all at once, ~5 MB before anything else)
+    let chain = Promise.resolve();
     items = list.map((p, n) => {
       const img = el("img"); img.alt = ""; img.draggable = false; img.decoding = "async";
-      want(p).then((src) => { img.src = src || drawn(p); });
+      const go = () => want(p).then((src) => { img.src = src || drawn(p); });
+      if (n < 3) go(); else chain = chain.then(go);
       const fig = el("figure", "ph"); fig.appendChild(img); fig.style.visibility = "hidden"; world.appendChild(fig);
-      return { fig, p, n, m: moveFor(n), on: false, _t: "", _c: "", _z: "" };
+      return { fig, p, n, go, m: moveFor(n), on: false, _t: "", _c: "", _z: "" };
     });
     layout();
   }
@@ -121,7 +126,7 @@
   function put(it, v, extra, clip, z) {   // v: 0..1 through this photo's camera move
     const m = it.m, e = SM(v), x = m.x0 + (m.x1 - m.x0) * e + (extra.x || 0), y = m.y0 + (m.y1 - m.y0) * e, sc = m.z0 + (m.z1 - m.z0) * e + (extra.z || 0);
     const tr = `translate3d(${x.toFixed(2)}%,${y.toFixed(2)}%,0) scale(${sc.toFixed(4)})`;
-    if (!it.on) { it.on = true; it.fig.style.visibility = "visible"; }
+    if (!it.on) { it.on = true; it.fig.style.visibility = "visible"; if (it.go && !it.fig.firstChild.src) it.go(); }   // its turn came first: load now
     if (it._t !== tr) { it.fig.style.transform = tr; it._t = tr; }
     if (it._c !== clip) { it.fig.style.clipPath = clip; it._c = clip; }
     if (it._z !== z) { it.fig.style.zIndex = z; it._z = z; }
@@ -172,7 +177,7 @@
       let x = (P2.x - fx) * Z * 100, y = (P2.y - fy) * Z * 100;
       if (k === last) { x += m.x1 * (1 - e); y += m.y1 * (1 - e); }
       const tr = `translate3d(${x.toFixed(2)}%,${y.toFixed(2)}%,0) scale(${sc.toFixed(4)})`;
-      if (!it.on) { it.on = true; it.fig.style.visibility = "visible"; }
+      if (!it.on) { it.on = true; it.fig.style.visibility = "visible"; if (it.go && !it.fig.firstChild.src) it.go(); }   // its turn came first: load now
       if (it._t !== tr) { it.fig.style.transform = tr; it._t = tr; }
       const cl = e > 0.02 ? `inset(0 round ${(14 * e / sc).toFixed(0)}px)` : "none";
       if (it._c !== cl) { it.fig.style.clipPath = cl; it._c = cl; }

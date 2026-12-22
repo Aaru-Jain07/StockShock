@@ -523,3 +523,19 @@ body.reel-off .reel-grain, body.reel-off .reel-hud * { animation-play-state: pau
 .faq .faq-h { grid-column: 1 / -1; margin: 18px 0 2px; padding-top: 14px; border-top: 1px solid rgba(255, 210, 31, .25); font: 600 13px var(--pm); letter-spacing: .16em; text-transform: uppercase; color: var(--volt); }
 .v9 .bt-season { margin: 4px 0 10px; padding: 9px 12px; border: 1px solid rgba(62,232,164,.35); border-radius: 10px; background: rgba(62,232,164,.07); font: 500 12.5px/1.5 var(--b-font, inherit); color: var(--fg); }
 .v9 .bt-season:empty { display: none; }
+/* phones: the header used to be wider than the screen (logo + language + sign-in on one line), which made the browser
+   lay the whole page out at ~480 px and squeeze the Shock Meter beside the headline */
+@media (max-width: 560px) {
+  .lnav { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .lnav .logo span { font-size: 15px; }
+  .lnav-r { gap: 6px; }
+  .lnav .lang > span { display: none; }
+  .lnav .lang-sel { max-width: 96px; }
+  .lnav-r .hbtn { padding: 8px 12px; font-size: 13px; }
+  .lnav-r .hbtn em { display: none; }
+  .lnav-r .hbtn span { display: inline; }   /* landing.css hid the label below 720 px, leaving an empty yellow pill */
+  .act-hero { flex-direction: column; align-items: stretch; }
+  .act-hero .act-in { width: auto; max-width: 100%; }
+  .act-hero .meter { position: relative; inset: auto; translate: none; width: auto; max-width: none; margin: 22px 16px 0; }
+  body.has-reel .act-hero .meter { bottom: auto; }
+}

@@ -260,3 +260,28 @@ body.in-console .no3d { left: 14px; bottom: 3px; z-index: 26; padding: 2px 8px; 
 .v9 table:has(#lvOut) { font-size: 11px; }
 .v9 table:has(#lvOut) th { letter-spacing: .06em; padding: 8px 4px; }
 .v9 #lvOut td { padding: 8px 4px; }
+/* phones: the ten module tabs in one row you swipe, instead of four rows before any content */
+@media (max-width: 720px) {
+  .shell2 nav.tabs[aria-label="Modules"] { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  .shell2 nav.tabs[aria-label="Modules"]::-webkit-scrollbar { display: none; }
+  .shell2 nav.tabs[aria-label="Modules"] > a { flex: 0 0 auto; scroll-snap-align: start; white-space: nowrap; }
+}
+/* phones: the top bar was ~640 px wide on one line, which made the whole console lay out at ~740 px and zoom out */
+@media (max-width: 720px) {
+  .console.shell2 { grid-template-rows: auto auto; }
+  .shell2 > .bar { flex-wrap: wrap; row-gap: 6px; overflow: visible; height: auto; padding-top: 6px; padding-bottom: 6px; }
+  .shell2 .top-r { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; }
+  .shell2 .top-r .tele, .shell2 #clock, .shell2 #keysBtn, .shell2 #userName { display: none; }
+  .shell2 .top-r .kbtn > span[data-i18n] { display: none; }
+  .shell2 .top-r .lang > span { display: none; }
+  .shell2 .top-r .lang-sel { max-width: 104px; }
+}
+/* the Volt drawer waits just off the right edge on narrow screens; phones counted it as page width and zoomed the whole
+   console out to ~740 px. Clip sideways overflow and hide the closed drawer from layout. */
+@media (max-width: 1180px) {
+  html, body { overflow-x: clip; }
+  @supports not (overflow-x: clip) { html, body { overflow-x: hidden; } }
+  .shell2 > .thread:not(.open) { visibility: hidden; transition: transform .35s var(--ease), visibility 0s linear .35s; }
+  .shell2 > .thread.open { visibility: visible; transition: transform .35s var(--ease); }
+}

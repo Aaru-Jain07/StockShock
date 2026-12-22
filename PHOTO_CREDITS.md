@@ -7,7 +7,7 @@ The landing's ad and background tour use these photos. They are not captioned on
 - [İstanbul Havalimanı Airport 2019 16.jpg](https://commons.wikimedia.org/wiki/File:%C4%B0stanbul_Havaliman%C4%B1_Airport_2019_16.jpg): CC BY-SA 3.0 DE · Arne Müseler, via Wikimedia Commons
 - [Departures board at Miami Airport in Florida, US.jpg](https://commons.wikimedia.org/wiki/File:Departures_board_at_Miami_Airport_in_Florida%2C_US.jpg): CC BY-SA 2.0, via Wikimedia Commons
 - [Diamonds Thudufushi Beach and Water Villas, May 2017 -08.jpg](https://commons.wikimedia.org/wiki/File:Diamonds_Thudufushi_Beach_and_Water_Villas%2C_May_2017_-08.jpg): CC BY-SA 4.0 · Martin Falbisoner, via Wikimedia Commons
-- `reel/dubai.jpg`: team photo
+- `reel/dubai.webp`: team photo
 - [Lightning striking the Eiffel Tower - NOAA.jpg](https://commons.wikimedia.org/wiki/File:Lightning_striking_the_Eiffel_Tower_-_NOAA.jpg): Public domain · NOAA, via Wikimedia Commons
 - [İstanbul Yeni Havalimanı airport Dec 2019.jpg](https://commons.wikimedia.org/wiki/File:%C4%B0stanbul_Yeni_Havaliman%C4%B1_airport_Dec_2019.jpg): CC BY-SA 4.0, via Wikimedia Commons
 - [Palolem sunset.jpg](https://commons.wikimedia.org/wiki/File:Palolem_sunset.jpg): see Commons page, via Wikimedia Commons
