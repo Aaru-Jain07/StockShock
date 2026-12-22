@@ -1,0 +1,10 @@
+# not needed to run the site (the pitch video and demo GIF stay on GitHub)
+docs/
+tests/
+others/
+.github/
+**/__pycache__/
+*.pyc
+backend/var/cache/
+backend/var/*.db-wal
+backend/var/*.db-shm

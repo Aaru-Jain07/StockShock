@@ -142,7 +142,7 @@ uvicorn app:app --reload
 **Deploy:**
 - **Render:** copy `others/render.yaml` to the repo root, then **New → Blueprint** on render.com. The free plan sleeps when idle, and the site shows "Waking the server up" while it starts.
 - **Docker / Hugging Face Spaces:** `docker build -f others/Dockerfile .` (serves on port 7860).
-- **Vercel:** picks up the root `app.py` (which loads `backend/main.py`) and `requirements.txt`.
+- **Vercel:** import the repo; Vercel finds the root `app.py` (which loads `backend/main.py`) and `requirements.txt`, and `vercel.json` / `.vercelignore` leave the video, tests and scripts out of the function (about 280 MB of libraries, under Vercel's 500 MB Python limit). Add the same environment variables as on Render, and add `https://<your-project>.vercel.app/api/auth/oauth/google/callback` to the Google client's redirect URIs. Vercel's app folder is read-only, so the database runs from a copy of the sample ledger in `/tmp`: bookings and accounts work, but reset whenever Vercel starts a fresh instance (as they do on Render's free plan after a restart).
 
 ## What it does
 

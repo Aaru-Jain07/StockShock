@@ -1,13 +1,48 @@
 """One small SQLite file for the v9 state that must survive a refresh: the notification outbox and the ledger.
-Location: $STOCKSHOCK_DB or backend/var/stockshock.db."""
+Location: $STOCKSHOCK_DB, else backend/var/stockshock.db, else (where the app folder is read-only, as on Vercel)
+a copy of that seed file in the temp folder, so the app starts with the same sample ledger and keeps working."""
 from __future__ import annotations
 
 import os
+import shutil
 import sqlite3
+import tempfile
 import threading
 
-_PATH = os.environ.get("STOCKSHOCK_DB") or os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "var", "stockshock.db")
+_SEED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "var", "stockshock.db")
+
+
+def _writable(folder: str) -> bool:
+    try:
+        os.makedirs(folder, exist_ok=True)
+        probe = os.path.join(folder, f".w{os.getpid()}")
+        with open(probe, "w") as f:
+            f.write("ok")
+        os.remove(probe)
+        return True
+    except OSError:
+        return False
+
+
+def _pick_path() -> str:
+    if os.environ.get("STOCKSHOCK_DB"):
+        return os.environ["STOCKSHOCK_DB"]
+    if not os.environ.get("VERCEL") and _writable(os.path.dirname(_SEED)):
+        return _SEED
+    # read-only deploy (Vercel): /tmp is the only writable place; it lasts as long as the instance does
+    path = os.path.join(tempfile.gettempdir(), "stockshock.db")
+    if not os.path.exists(path) and os.path.exists(_SEED):
+        try:
+            src = sqlite3.connect(f"file:{_SEED}?mode=ro", uri=True)
+            dst = sqlite3.connect(path)
+            src.backup(dst)   # a consistent copy, even if the seed has a WAL beside it
+            dst.close(); src.close()
+        except sqlite3.Error:
+            shutil.copyfile(_SEED, path)
+    return path
+
+
+_PATH = _pick_path()
 LOCK = threading.RLock()
 _CONN: sqlite3.Connection | None = None
 
