@@ -27,6 +27,12 @@ def build(dest: str = "goa", kinds=None) -> dict:
 
 
 if __name__ == "__main__":
+    out = service.proof_cities()
+    path = os.path.join(ROOT, "frontend", "data", "proof-cities.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    t = out["total"]
+    print(f"wrote {path}: {t['profit_uplift_pct']:+}% vs today's rule, {t['profit_uplift_vs_smart_pct']:+}% vs forecast-only, won {t['won']} of {t['n']}")
     for dest, kinds in SAVED:
         out = build(dest, kinds)
         path = os.path.join(ROOT, "frontend", "data", name(dest, kinds))

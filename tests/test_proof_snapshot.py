@@ -20,6 +20,13 @@ class ProofSnapshot(unittest.TestCase):
                 self.assertEqual(saved["season_total"], live["season_total"], "run python others/build_proof.py")
                 self.assertEqual(saved["windows"], live["windows"], "run python others/build_proof.py")
 
+    def test_committed_city_table_matches_the_engine(self):
+        with open(os.path.join(ROOT, "frontend", "data", "proof-cities.json"), encoding="utf-8") as f:
+            saved = json.load(f)
+        live = service.proof_cities()
+        self.assertEqual(saved["cities"], live["cities"], "run python others/build_proof.py")
+        self.assertEqual(saved["total"], live["total"], "run python others/build_proof.py")
+
     def test_never_ships_worse_on_its_own_forecast_but_replay_is_honest(self):
         live = service.season_proof(service.resolve("goa", None))
         w = live["windows"]

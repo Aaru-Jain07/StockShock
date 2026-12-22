@@ -217,8 +217,27 @@ function fillProof(p, recount) {
     if (el.closest(".act.in")) countUp(el);   // already on screen: count now
   });
 }
-(window.SS_PROOF || Promise.resolve(null)).then((p) => fillProof(p, false));
-(window.SS_PROOF_LIVE || Promise.resolve(null)).then((p) => { if (p) fillProof(p, true); });
+// the four-city season (cards and table)
+(window.SS_PROOF_CITIES || Promise.resolve(null)).then((p) => {
+  const T = p && p.total; if (!T) return;
+  const v = { c_up: Math.round(T.profit_uplift_pct), c_upf: Math.round(T.profit_uplift_vs_smart_pct), c_won: T.won, c_n: T.n,
+              c_per: (T.extra_profit_per_cr_spend / 1e5).toFixed(1) };
+  proofEls.forEach((el) => {
+    const k = el.dataset.proof; if (!(k in v)) return;
+    if (k === "c_n" || k === "c_per") { el.textContent = String(v[k]); return; }
+    el.dataset.count = v[k]; delete el.dataset.done; el.textContent = "0";
+    if (el.closest(".act.in")) countUp(el);
+  });
+  const box = $("#proofCities"); if (!box) return;
+  const t = (k, d) => (window.I18N ? I18N.t(k) : d), inr = window.SS_INR || ((x) => x);
+  const tb = document.createElement("table"), hd = tb.createTHead().insertRow();
+  [t("pr.th.city", "City"), t("pr.th.up", "vs today's rule"), t("pr.th.upf", "vs forecast only"), t("pr.th.won", "windows won")].forEach((h) => { const th = document.createElement("th"); th.textContent = h; hd.appendChild(th); });
+  const body = tb.createTBody();
+  p.cities.forEach((c) => { const r = body.insertRow();
+    [c.name, `${c.profit_uplift_pct >= 0 ? "+" : ""}${Math.round(c.profit_uplift_pct)}% · ${inr(c.stockshock_profit)} vs ${inr(c.today_profit)}`,
+     `${c.profit_uplift_vs_smart_pct >= 0 ? "+" : ""}${Math.round(c.profit_uplift_vs_smart_pct)}%`, `${c.won}/${c.n}`].forEach((x) => { r.insertCell().textContent = x; }); });
+  box.replaceChildren(tb);
+});
 
 function countUp(el) {
   if (el.dataset.done || el.dataset.count == null) return; el.dataset.done = 1;

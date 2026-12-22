@@ -540,3 +540,8 @@ body.reel-off .reel-grain, body.reel-off .reel-hud * { animation-play-state: pau
   body.has-reel .act-hero .meter { bottom: auto; }
 }
 .v9 .lv-to { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--fg); }
+.proof-cities { margin: 14px 0 4px; overflow-x: auto; }
+.proof-cities table { width: 100%; border-collapse: collapse; font: 500 13px/1.4 var(--b-font, inherit); font-variant-numeric: tabular-nums; }
+.proof-cities th { text-align: left; font: 600 10.5px/1.2 var(--pm, monospace); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,.12); }
+.proof-cities td { padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,.06); color: var(--fg); }
+.proof-cities td:first-child { font-weight: 600; }

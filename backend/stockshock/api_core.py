@@ -311,6 +311,17 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
                                      risk=str(params.get("risk", "balanced")),
                                      replay=str(params.get("replay", "0")) in ("1", "true", "True"),
                                      kinds=_kinds(params), budget_inr=_num(params.get("budget_inr"), None) or None)
+        if route == "proof/cities":
+            saved = _saved_proof("cities", None, "balanced")
+            if saved is not None:
+                return 200, saved
+
+            def runner_for(d):
+                def one(start):
+                    with _LOCK:
+                        return service.replay_check(d, start, 8, 100, "balanced", None)
+                return one
+            return 200, service.proof_cities(runner_for)
         if route == "proof":
             d, kinds, risk = _dest(params), _kinds(params), str(params.get("risk", "balanced"))
             saved = _saved_proof(d["id"], kinds, risk)

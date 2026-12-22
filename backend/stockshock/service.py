@@ -375,10 +375,20 @@ def replay_check(dest: dict, start: str | None = None, weeks: int = 8, budget_pc
     actual_base = items["demand"].to_numpy(float)[:, None]
     actual = np.round(actual_base * items["demand_mult"].to_numpy()[:, None])   # what would have sold at our prices
     ss = evaluate(items, res["q"], actual)
-    td = evaluate(today_items, _today_q(items, budget_inr), actual_base)   # same rupee budget for both
+    q_td = _today_q(items, budget_inr)
+    td = evaluate(today_items, q_td, actual_base)   # same rupee budget for both
+    # a stronger baseline: STOCKSHOCK's own forecast with no optimiser — buy the likely demand (P50) of every line,
+    # held to the same budget as today's rule and sold at the rate card. The gap to it is what the optimiser adds.
+    cost = items["unit_cost"].to_numpy(float)
+    q_sm = _round(np.clip(items["p50_list"].to_numpy(float), 0, None))
+    cap, spend_sm = float((cost * q_td).sum()), float((cost * q_sm).sum())
+    if spend_sm > cap > 0:
+        q_sm = _round(q_sm * cap / spend_sm)
+    sm = evaluate(today_items, q_sm, actual_base)
     return {"start": (start_ts - pd.Timedelta(weeks=52)).strftime("%Y-%m-%d"),
             "stockshock": {**_kpis(ss), "unsold_cost": round(ss["unsold_cost"])},
             "today": {**_kpis(td), "unsold_cost": round(td["unsold_cost"])},
+            "smart": {**_kpis(sm), "unsold_cost": round(sm["unsold_cost"])}, "gain_vs_smart": round(ss["exp_profit"] - sm["exp_profit"]),
             "profit_gain": round(ss["exp_profit"] - td["exp_profit"]),
             "unsold_cut_units": round(float(td["unsold_units"] - ss["unsold_units"]), 1)}
 
@@ -406,19 +416,51 @@ def season_proof(dest: dict, kinds: list | None = None, risk: str = "balanced", 
     served = lambda side: round(sum(r[side]["served_pct"] * r[side]["spend"] for r in blocks) / max(tot(blocks, side, "spend"), 1), 1)
     gains = [r["profit_gain"] for r in wins]
     ss_p, td_p = tot(blocks, "stockshock", "expected_profit"), tot(blocks, "today", "expected_profit")
+    sm_p = tot(blocks, "smart", "expected_profit")
+    sg = [r["gain_vs_smart"] for r in wins]
     return {"season": SEASON, "destination": {"id": dest["id"], "name": dest["name"]}, "risk": risk, "kinds": kinds or [],
             "season_total": {"stockshock_profit": round(ss_p), "today_profit": round(td_p), "profit_uplift_pct": pct(ss_p, td_p),
                              "stockshock_spend": round(tot(blocks, "stockshock", "spend")), "today_spend": round(tot(blocks, "today", "spend")),
                              "spend_change_pct": pct(tot(blocks, "stockshock", "spend"), tot(blocks, "today", "spend")),
                              "unsold_cost_change_pct": pct(tot(blocks, "stockshock", "unsold_cost"), tot(blocks, "today", "unsold_cost")),
+                             "smart_profit": round(sm_p), "profit_uplift_vs_smart_pct": pct(ss_p, sm_p),
+                             "extra_profit_per_cr_spend": round((ss_p - td_p) / max(tot(blocks, "today", "spend"), 1) * 1e7),
                              "weeks": 48},
+            "vs_smart": {"won": sum(g > 0 for g in sg), "tied": sum(g == 0 for g in sg), "lost": sum(g < 0 for g in sg)},
             "windows": {"n": len(wins), "won": sum(g > 0 for g in gains), "tied": sum(g == 0 for g in gains),
                         "lost": sum(g < 0 for g in gains), "median_gain": round(float(np.median(gains))) if gains else 0,
                         "worst_gain": round(min(gains)) if gains else 0, "best_gain": round(max(gains)) if gains else 0,
                         "rows": [{"start": r["start"], "stockshock": r["stockshock"]["expected_profit"], "today": r["today"]["expected_profit"],
                                   "gain": r["profit_gain"]} for r in wins]},
+            "baselines": {"today": "last year's average for the same month (what most teams buy today)",
+                          "smart": "buy the forecast's likely demand (P50): the same forecast, no optimiser"},
             "honest": "Booking history is simulated (TBO's is not public). Each window is planned with only the data available "
-                      "before it and scored on what sold; both plans get the same rupee budget."}
+                      "before it and scored on what sold; every plan gets the same rupee budget."}
+
+
+PROOF_CITIES = ("goa", "dubai", "bali", "london")
+
+
+def proof_cities(runner_for=None) -> dict:
+    """The same season replay for each featured city, so one good city is never sold as the whole story."""
+    rows = []
+    for did in PROOF_CITIES:
+        d = resolve(did, None)
+        p = season_proof(d, runner=runner_for(d) if runner_for else None)
+        t, w = p["season_total"], p["windows"]
+        rows.append({"id": did, "name": d["name"], "today_spend": t["today_spend"], **{k: t[k] for k in ("stockshock_profit", "today_profit", "smart_profit",
+                     "profit_uplift_pct", "profit_uplift_vs_smart_pct", "spend_change_pct", "unsold_cost_change_pct")},
+                     "won": w["won"], "tied": w["tied"], "lost": w["lost"], "n": w["n"], "won_vs_smart": p["vs_smart"]["won"]})
+    ss, td, sm = (sum(r[k] for r in rows) for k in ("stockshock_profit", "today_profit", "smart_profit"))
+    return {"season": SEASON, "cities": rows,
+            "total": {"stockshock_profit": ss, "today_profit": td, "smart_profit": sm,
+                      "profit_uplift_pct": round((ss - td) / abs(td) * 100, 1) if td else None,
+                      "profit_uplift_vs_smart_pct": round((ss - sm) / abs(sm) * 100, 1) if sm else None,
+                      "won": sum(r["won"] for r in rows), "tied": sum(r["tied"] for r in rows), "lost": sum(r["lost"] for r in rows),
+                      "n": sum(r["n"] for r in rows), "won_vs_smart": sum(r["won_vs_smart"] for r in rows),
+                      # the business line: extra profit for every ₹1 crore a company pre-buys today
+                      "extra_profit_per_cr_spend": round((ss - td) / max(sum(r["today_spend"] for r in rows), 1) * 1e7)},
+            "honest": "Simulated booking history; every window planned with only the data of its time; same budget for every plan."}
 
 
 def frontier(dest: dict, start: str | None = None, weeks: int = 8, budget_pct: float = 100, kinds: list | None = None,

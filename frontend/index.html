@@ -28,7 +28,7 @@
 <link rel="prefetch" href="console.html">
 <link rel="stylesheet" href="style.css?v=17">
 <link rel="stylesheet" href="landing.css?v=17">
-<link rel="stylesheet" href="v9.css?v=23">
+<link rel="stylesheet" href="v9.css?v=24">
 <link rel="stylesheet" href="lite.css?v=17">
 <link rel="stylesheet" href="v18.css?v=28">
 <link rel="manifest" href="manifest.webmanifest">
@@ -252,12 +252,13 @@
         <p class="act-no"><b>05</b><span data-i18n="pr.k">PROOF</span></p>
         <h2 data-scramble><span data-i18n="pr.h"></span></h2>
         <div class="proof">
-          <!-- computed by the engine (/api/proof via proof.js), never typed in -->
-          <div class="xcard pf" style="--c:var(--volt)"><b>+<span data-proof="uplift">—</span>%</b><p data-i18n="pr.1"></p></div>
-          <div class="xcard pf" style="--c:var(--cyan)"><b>−<span data-proof="unsold">—</span>%</b><p data-i18n="pr.2"></p></div>
-          <div class="xcard pf" style="--c:var(--violet)"><b>−<span data-proof="spend">—</span>%</b><p data-i18n="pr.3"></p></div>
-          <div class="xcard pf" style="--c:var(--pink)"><b><span data-proof="won">—</span>/<span data-proof="n">—</span></b><p data-i18n="pr.4"></p></div>
+          <!-- computed by the engine (/api/proof/cities via proof.js), never typed in -->
+          <div class="xcard pf" style="--c:var(--volt)"><b>+<span data-proof="c_up">—</span>%</b><p data-i18n="pr.c1"></p></div>
+          <div class="xcard pf" style="--c:var(--cyan)"><b>+<span data-proof="c_upf">—</span>%</b><p data-i18n="pr.c2"></p></div>
+          <div class="xcard pf" style="--c:var(--violet)"><b><span data-proof="c_won">—</span>/<span data-proof="c_n">—</span></b><p data-i18n="pr.c3"></p></div>
+          <div class="xcard pf" style="--c:var(--pink)"><b>₹<span data-proof="c_per">—</span> L</b><p data-i18n="pr.c4"></p></div>
         </div>
+        <div class="proof-cities" id="proofCities" aria-live="polite"></div>
         <p class="caveat" data-i18n="pr.caveat"></p>
         <div class="mods">
           <a class="xcard mod mag" href="signin.html?next=console.html%23/console/radar"><span><span data-i18n="lp.module">MODULE</span> 01</span><b data-i18n="mod.radar">Radar</b><small data-i18n="mod.radar.d"></small></a>
@@ -304,13 +305,13 @@
 
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="proof.js?v=2"></script>
+<script src="proof.js?v=3"></script>
 <script src="ad-sound.js?v=20" defer></script>
 <script src="lens.js?v=26" defer></script>
 <script src="meter.js?v=15" defer></script>
 <script src="volt.js?v=17" defer></script>
 <script src="film2d.js?v=25" defer></script>
-<script type="module" src="landing.js?v=29"></script>
+<script type="module" src="landing.js?v=30"></script>
 <script src="fps.js?v=1" defer></script>
 <script src="sw-register.js?v=16" defer></script>
 </body>
