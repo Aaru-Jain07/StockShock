@@ -11,12 +11,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class ProofSnapshot(unittest.TestCase):
-    def test_committed_proof_matches_the_engine(self):
-        with open(os.path.join(ROOT, "frontend", "data", "proof-goa.json"), encoding="utf-8") as f:
-            saved = json.load(f)
-        live = service.season_proof(service.resolve("goa", None))
-        self.assertEqual(saved["season_total"], live["season_total"], "run python others/build_proof.py")
-        self.assertEqual({k: v for k, v in saved["windows"].items()}, live["windows"], "run python others/build_proof.py")
+    def test_committed_proofs_match_the_engine(self):
+        for fname, kinds in (("proof-goa.json", None), ("proof-goa-hotel.json", ["hotel"])):
+            with self.subTest(file=fname):
+                with open(os.path.join(ROOT, "frontend", "data", fname), encoding="utf-8") as f:
+                    saved = json.load(f)
+                live = service.season_proof(service.resolve("goa", None), kinds=kinds)
+                self.assertEqual(saved["season_total"], live["season_total"], "run python others/build_proof.py")
+                self.assertEqual(saved["windows"], live["windows"], "run python others/build_proof.py")
 
     def test_never_ships_worse_on_its_own_forecast_but_replay_is_honest(self):
         live = service.season_proof(service.resolve("goa", None))

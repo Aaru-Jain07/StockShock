@@ -14,14 +14,23 @@ os.environ.setdefault("STOCKSHOCK_CACHE", os.path.join(ROOT, "backend", "var", "
 from stockshock import service  # noqa: E402
 
 
-def build() -> dict:
-    return service.season_proof(service.resolve("goa", None))
+# (dest, kinds): the landing's figure (Goa, everything) and the Stress lab's first screen (Goa hotels)
+SAVED = (("goa", None), ("goa", ["hotel"]))
+
+
+def name(dest: str, kinds) -> str:
+    return f"proof-{dest}" + (f"-{'-'.join(kinds)}" if kinds else "") + ".json"
+
+
+def build(dest: str = "goa", kinds=None) -> dict:
+    return service.season_proof(service.resolve(dest, None), kinds=kinds)
 
 
 if __name__ == "__main__":
-    out = build()
-    path = os.path.join(ROOT, "frontend", "data", "proof-goa.json")
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-    t, w = out["season_total"], out["windows"]
-    print(f"wrote {path}: +{t['profit_uplift_pct']}% profit, won {w['won']} of {w['n']} windows")
+    for dest, kinds in SAVED:
+        out = build(dest, kinds)
+        path = os.path.join(ROOT, "frontend", "data", name(dest, kinds))
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+        t, w = out["season_total"], out["windows"]
+        print(f"wrote {path}: {t['profit_uplift_pct']:+}% profit, won {w['won']} of {w['n']} windows")

@@ -40,6 +40,22 @@ DEFAULT_PORTFOLIO = {"ids": "goa,dubai,bali,london", "budget_inr": "30000000", "
 _MEMO_ROUTES = {"plan", "replay", "frontier", "portfolio", "whatif", "backtest", "proof"}
 
 
+def _saved_proof(dest_id: str, kinds, risk: str):
+    """A season replay the engine already computed and saved (frontend/data/proof-*.json). It never changes (the season
+    is fixed and so is the simulated past), and tests/test_proof_snapshot.py fails if a saved file and the engine ever
+    disagree, so serving it is the same as computing it: instant on a cold free server instead of ~90 s."""
+    if risk != "balanced":
+        return None
+    import json as _json
+    name = f"proof-{dest_id}" + (f"-{'-'.join(sorted(kinds))}" if kinds else "") + ".json"
+    path = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))), "frontend", "data", name)
+    try:
+        with open(path, encoding="utf-8") as f:
+            return _json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 _KEY_DEFAULTS = {"weeks": "8", "budget": "100", "risk": "balanced", "replay": "0"}
 
 
@@ -297,6 +313,9 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
                                      kinds=_kinds(params), budget_inr=_num(params.get("budget_inr"), None) or None)
         if route == "proof":
             d, kinds, risk = _dest(params), _kinds(params), str(params.get("risk", "balanced"))
+            saved = _saved_proof(d["id"], kinds, risk)
+            if saved is not None:            # the engine's own answer, written by others/build_proof.py and checked by a test
+                return 200, saved
 
             def one(start):                  # the engine lock is taken per window, so the console never waits a whole season
                 with _LOCK:
