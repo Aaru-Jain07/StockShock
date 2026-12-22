@@ -140,6 +140,30 @@ def me(token) -> dict:
     return {"ok": True, "user": dict(row)}
 
 
+def whoami(token) -> dict | None:
+    """The signed-in account for a session token (email, name, provider, phone), or None."""
+    if not token:
+        return None
+    row = _db().execute("SELECT u.email, u.name, u.provider, u.phone FROM sessions s JOIN users u ON u.email=s.email "
+                        "WHERE s.token_hash=? AND s.expires>?", (_h(str(token)), time.time())).fetchone()
+    return dict(row) if row else None
+
+
+DEMO_EMAIL = "judge@stockshock.demo"
+
+
+def demo_session(ip: str = "") -> dict:
+    """The 1-click judges' demo: a real server session on one shared, clearly-labelled demo account. It can plan and
+    book into the ledger like any account, but has no verified email or phone, so it can never send an alert."""
+    from . import guard
+    guard.take("demo_ip", ip)
+    with LOCK:
+        c = _db()
+        if not c.execute("SELECT 1 FROM users WHERE email=?", (DEMO_EMAIL,)).fetchone():
+            c.execute("INSERT INTO users (email, name, provider, created) VALUES (?,?,?,?)", (DEMO_EMAIL, "Judge demo", "demo", time.time()))
+    return _session(DEMO_EMAIL, "Judge demo", "demo", new=True)
+
+
 def logout(token) -> dict:
     with LOCK:
         _db().execute("DELETE FROM sessions WHERE token_hash=?", (_h(str(token or "")),))
@@ -195,12 +219,15 @@ def _send(channel: str, target: str, text: str) -> bool:
     return True
 
 
-def forgot(email) -> dict:
+def forgot(email, ip: str = "") -> dict:
+    from . import guard
     email = _email(email)
+    guard.take("code_ip", ip)
     row = _db().execute("SELECT name FROM users WHERE email=?", (email,)).fetchone()
     out = {"ok": True, "message": "If that email has an account, a 6-digit code is on its way. It works for 10 minutes."}
     if not row:
         return out                              # same answer either way: no account enumeration
+    guard.take("email_day")
     code = _issue(email, "reset")
     sent = _send("email", email, f"Your STOCKSHOCK password reset code is {code}. It expires in 10 minutes. If you didn't ask for it, ignore this email.")
     out["sent"] = sent
@@ -224,10 +251,16 @@ def reset(email, code, password) -> dict:
     return _session(email, row["name"], "password")
 
 
-def phone_start(phone) -> dict:
+def phone_start(phone, ip: str = "") -> dict:
+    from . import guard
     phone = re.sub(r"[\s()-]", "", str(phone or ""))
     if not PHONE.fullmatch(phone):
         raise ValueError("Use the international format, e.g. +919876543210.")
+    allowed = [x.strip() for x in os.environ.get("SS_SMS_PREFIXES", "+91").split(",") if x.strip()]
+    if allowed and not any(phone.startswith(x) for x in allowed):   # premium-rate numbers abroad are the usual pumping target
+        raise ValueError("Phone sign-in is open to Indian (+91) numbers for now. Use email or Google instead.")
+    guard.take("code_ip", ip)           # one address cannot cycle through many numbers (SMS pumping)
+    guard.take("sms_day")               # and the whole site has a daily SMS budget
     code = _issue(phone, "phone")
     sent = _send("sms", phone, f"Your STOCKSHOCK sign-in code is {code}. It expires in 10 minutes.")
     out = {"ok": True, "sent": sent, "message": "Code sent by SMS. It works for 10 minutes."}

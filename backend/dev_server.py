@@ -28,7 +28,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _api(self, params: dict):
         route = urlparse(self.path).path[len("/api/"):].strip("/")
-        params = {**params, "_origin": f"http://{self.headers.get('Host', 'localhost:8000')}"}
+        params = {k: v for k, v in params.items() if not str(k).startswith("_")}   # the server alone sets _ip, _auth
+        params["_origin"] = f"http://{self.headers.get('Host', 'localhost:8000')}"
+        params["_ip"] = (self.headers.get("X-Forwarded-For", "").split(",")[0].strip() or self.client_address[0])
+        authz = self.headers.get("Authorization", "")
+        if authz.lower().startswith("bearer "):
+            params["_auth"] = authz[7:].strip()
         code, body = handle(route, params)
         if code == 200 and isinstance(body, dict) and body.get("_redirect"):   # OAuth hops are browser redirects
             self.send_response(302); self.send_header("Location", body["_redirect"]); self.end_headers(); return
@@ -78,7 +83,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
 
 

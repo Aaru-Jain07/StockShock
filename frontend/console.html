@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="style.css?v=17">
 <link rel="stylesheet" href="landing.css?v=17">
 <link rel="stylesheet" href="polish.css?v=15">
-<link rel="stylesheet" href="v9.css?v=22">
+<link rel="stylesheet" href="v9.css?v=23">
 <link rel="stylesheet" href="shell.css?v=19">
 <link rel="stylesheet" href="v18.css?v=28">
 <link rel="manifest" href="manifest.webmanifest">
@@ -316,9 +316,10 @@
       <div class="two">
         <div class="card"><div class="card-head"><h4 data-i18n="lv.alerts">ALERTS</h4><span class="muted small">SMS · WhatsApp · email · webhook</span></div>
           <div class="ch" id="lvCh"></div>
-          <div class="lv-form"><input id="lvPhone" inputmode="tel" data-i18n-ph="lv.phone" placeholder="Phone (+91…)"><input id="lvEmail" type="email" data-i18n-ph="lv.email" placeholder="Email"><button class="btn" id="lvTest" type="button" data-i18n="lv.test">Send test alert</button></div>
+          <p class="lv-to" id="lvTo">Alerts go only to <b>your own verified</b> contact: your email if you signed in with Google, your phone if you signed in with a phone code. Nobody can send them to anyone else.</p>
+          <div class="lv-form"><input id="lvPhone" hidden aria-hidden="true" tabindex="-1"><input id="lvEmail" hidden aria-hidden="true" tabindex="-1"><button class="btn" id="lvTest" type="button" data-i18n="lv.test">Send test alert</button></div>
           <label class="lv-auto"><input type="checkbox" id="lvAuto"><span data-i18n="lv.auto">Alert me when an order is confirmed</span></label>
-          <p class="note" id="lvAlNote">Keys live only on the server (.env). Without them each alert is still written to the outbox as <b>skipped_no_keys</b>, so you can see exactly what would have gone out.</p></div>
+          <p class="note" id="lvAlNote">Keys live only on the server. Every alert is written to the outbox first; without keys, or without a verified contact, it is recorded as <b>skipped_no_keys</b>, so you can see exactly what would have gone out. Capped per account and per day.</p></div>
         <div class="card"><div class="card-head"><h4 data-i18n="lv.outbox">OUTBOX</h4><span class="muted small">transactional outbox · HMAC · retries</span></div>
           <div class="table-wrap"><table class="tbl"><thead><tr><th>#</th><th>Event</th><th>Channel</th><th>To</th><th data-i18n="c.th.status">Status</th><th>Tries</th></tr></thead><tbody id="lvOut"></tbody></table></div></div>
       </div>
@@ -337,8 +338,8 @@
 <script src="console-sound.js?v=15"></script>
 <script src="app.js?v=25"></script>
 <script src="polish.js?v=18"></script>
-<script src="volt.js?v=16"></script>
-<script src="console-v9.js?v=24"></script>
+<script src="volt.js?v=17"></script>
+<script src="console-v9.js?v=25"></script>
 <script src="ovmap.js?v=19"></script>
 <script src="tour.js?v=18"></script>
 <script src="shell.js?v=18"></script>

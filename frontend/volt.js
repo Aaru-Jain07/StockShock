@@ -110,9 +110,12 @@
       return { text: t("v.ledger", { applied: c.applied || 0, inflight: c.inflight || 0, void: c.void || 0, chain: s.chain.ok ? "✓ OK" : "✗ BROKEN", n: s.chain.entries }), actions: [{ label: t("v.openIt"), mod: "ledger" }] };
     }
     if (p.intent === "alert") {
-      const r = await getJSON(API + "/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event: "volt.alert", text: `Volt alert requested: "${String(text).slice(0, 140)}"` }) });
-      const on = Object.entries(r.channels || {}).filter(([, v]) => v).map(([k]) => k);
-      return { text: on.length ? t("v.alert", { sent: on.join(", ") }) : t("v.alertNoKeys"), actions: [{ label: t("v.openIt"), mod: "live" }] };
+      let tok = ""; try { tok = localStorage.getItem("ss_token") || ""; } catch (e) {}
+      let r;
+      try { r = await getJSON(API + "/notify", { method: "POST", headers: { "Content-Type": "application/json", ...(tok ? { Authorization: "Bearer " + tok } : {}) }, body: JSON.stringify({ event: "volt.alert", text: `Volt alert requested: "${String(text).slice(0, 140)}"` }) }); }
+      catch (e) { return { text: (e && (e.error || e.detail)) || t("v.alertNoKeys"), actions: [{ label: t("v.openIt"), mod: "live" }] }; }
+      const on = r.sent_to || [];
+      return { text: r.note || (on.length ? t("v.alert", { sent: on.join(", ") }) : t("v.alertNoKeys")), actions: [{ label: t("v.openIt"), mod: "live" }] };
     }
     if (p.intent === "portfolio") return { text: t("mod.portfolio.d"), actions: [{ label: t("v.openIt"), mod: "portfolio" }] };
     const city = (await findCity(text)) || (p.intent === "plan" && !p.kind ? null : (await catalog()).find((d) => d.id === "goa"));

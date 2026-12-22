@@ -401,6 +401,14 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
                 return 200, ledger.summary(_num(params.get("limit"), 60, int))
             if sub == "verify":
                 return 200, ledger.verify()
+            if sub in ("hold", "commit", "cancel", "reconcile"):
+                from . import auth, guard
+                user = auth.whoami(params.get("_auth") or params.get("token"))
+                if not user:
+                    return 401, {"error": "Sign in (or press the 1-click judge demo) to book into the ledger."}
+                guard.take("ledger_user", user["email"])
+                if sub == "hold" and _num(params.get("amount_inr"), 0) > 1e9:     # ₹100 Cr per line: a typo, not a pre-buy
+                    raise ValueError("amount too large for one order line")
             if sub == "hold":
                 return 200, ledger.hold(str(params.get("idem", "")), str(params.get("ref", "")), params.get("amount_inr", 0),
                                         str(params.get("kind", "")), str(params.get("where", "")),
@@ -443,11 +451,13 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
             if sub == "logout":
                 return 200, auth.logout(params.get("token"))
             if sub == "forgot":
-                return 200, auth.forgot(params.get("email"))
+                return 200, auth.forgot(params.get("email"), ip=str(params.get("_ip", "")))
+            if sub == "demo":
+                return 200, auth.demo_session(ip=str(params.get("_ip", "")))
             if sub == "reset":
                 return 200, auth.reset(params.get("email"), params.get("code"), params.get("password"))
             if sub == "phone/start":
-                return 200, auth.phone_start(params.get("phone"))
+                return 200, auth.phone_start(params.get("phone"), ip=str(params.get("_ip", "")))
             if sub == "phone/verify":
                 return 200, auth.phone_verify(params.get("phone"), params.get("code"), params.get("name"))
             if sub == "google":
@@ -464,10 +474,28 @@ def handle(route: str, params: dict) -> tuple[int, dict]:
             if route == "notify/status":
                 return 200, notify.status()
             if route == "notify":
-                to = params.get("to") if isinstance(params.get("to"), dict) else {}
+                # alerts cost money and reach real people, so: a signed-in account, its own verified contacts only
+                # (whatever the request asks for), per-account and site-wide caps, and a fixed prefix on every message
+                from . import auth, guard
+                user = auth.whoami(params.get("_auth") or params.get("token"))
+                if not user:
+                    return 401, {"error": "Sign in to send alerts. They go to your own verified email or phone."}
+                guard.take("alert_user_min", user["email"]); guard.take("alert_user_day", user["email"]); guard.take("alert_day")
+                to = guard.verified_contacts(user)
                 only = params.get("only") if isinstance(params.get("only"), list) else None
-                return 200, notify.enqueue(str(params.get("event", "test"))[:60], str(params.get("text", "")),
-                                           params.get("data") if isinstance(params.get("data"), dict) else {}, to, only)
+                text = "STOCKSHOCK: " + " ".join(str(params.get("text", "")).split())[:240]
+                out = notify.enqueue(str(params.get("event", "test"))[:40], text,
+                                     params.get("data") if isinstance(params.get("data"), dict) else {}, to, only)
+                out["sent_to"] = sorted(to)
+                if not to:
+                    out["note"] = ("This account has no verified email or phone, so alerts are recorded but not sent. "
+                                   "Sign in with Google (email) or a phone code (SMS, WhatsApp) to receive them.")
+                return 200, out
         return 404, {"error": f"unknown route '{route}'"}
     except ValueError as e:
         return 400, {"error": str(e)}
+    except Exception as e:  # noqa: BLE001
+        from .guard import Limited
+        if isinstance(e, Limited):
+            return 429, {"error": str(e)}
+        raise

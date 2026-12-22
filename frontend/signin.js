@@ -392,6 +392,11 @@ function film(THREE) {
 
 /* v16 · 1-click judge demo: an on-device demo account (labelled as such), then the guided tour in the command centre.
    signin.html?demo=1 (the landing's judge button) presses it for you. */
-const judge = () => { try { localStorage.removeItem("ss_tour_seen:judge@stockshock.demo"); } catch (e) {} grant({ name: "Judge demo", email: "judge@stockshock.demo", provider: "demo" }, true); };
+// a real server session on the shared demo account (so bookings reach the ledger); offline, the on-device demo as before
+const judge = async () => {
+  try { localStorage.removeItem("ss_tour_seen:judge@stockshock.demo"); } catch (e) {}
+  try { const j = await post("auth/demo", {}); return session({ ...j, new: true }); } catch (e) { /* offline or limited */ }
+  grant({ name: "Judge demo", email: "judge@stockshock.demo", provider: "demo" }, true);
+};
 $("#siJudge").addEventListener("click", judge);
 if (/[?&]demo=1\b/.test(location.search)) setTimeout(judge, REDUCED ? 0 : 450);

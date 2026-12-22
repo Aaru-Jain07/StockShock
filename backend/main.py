@@ -169,7 +169,15 @@ async def v9_routes(route: str, request: Request):
         except Exception:
             pass
     import anyio
+    params = {k: v for k, v in params.items() if not str(k).startswith("_")}   # the server alone sets _ip, _auth, _origin
     params["_origin"] = f"{request.url.scheme}://{request.headers.get('host', request.url.netloc)}"
+    h = request.headers   # behind Render's proxy: prefer the headers a client cannot set itself, the daily caps cover the rest
+    fwd = h.get("x-forwarded-for", "")
+    params["_ip"] = (h.get("cf-connecting-ip") or h.get("true-client-ip") or h.get("x-real-ip")
+                     or (fwd.split(",")[0].strip() if fwd else "") or (request.client.host if request.client else ""))
+    authz = request.headers.get("authorization", "")
+    if authz.lower().startswith("bearer "):
+        params["_auth"] = authz[7:].strip()
     code, out = await anyio.to_thread.run_sync(lambda: handle(route, params))
     if code == 200 and isinstance(out, dict) and out.get("_redirect"):
         from fastapi.responses import RedirectResponse

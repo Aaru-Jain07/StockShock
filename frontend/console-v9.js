@@ -14,7 +14,9 @@
   const sv = (tag, a = {}, parent) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); if (parent) parent.appendChild(n); return n; };
   function inr(x, signed = false) { if (x == null || isNaN(x)) return "—"; const s = x < 0 ? "−" : signed ? "+" : "", a = Math.abs(x); return a >= 1e7 ? `${s}₹${(a / 1e7).toFixed(2)} Cr` : a >= 1e5 ? `${s}₹${(a / 1e5).toFixed(1)} L` : `${s}₹${Math.round(a).toLocaleString("en-IN")}`; }
   const getJSON = (u, opt = {}, ms = 20000) => { const c = new AbortController(); const tm = setTimeout(() => c.abort(), ms); return fetch(u, { ...opt, signal: c.signal }).then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(j)))).finally(() => clearTimeout(tm)); };
-  const post = (route, body) => getJSON(API + "/" + route, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  // bookings and alerts need the session the sign-in page saved (the judge demo gets one too); planning never does
+  const authH = () => { try { const t = localStorage.getItem("ss_token"); return t ? { Authorization: "Bearer " + t } : {}; } catch (e) { return {}; } };
+  const post = (route, body) => getJSON(API + "/" + route, { method: "POST", headers: { "Content-Type": "application/json", ...authH() }, body: JSON.stringify(body) });
   const modNow = () => (location.hash.match(/console\/(\w+)/) || [])[1] || "overview";
   const metric = (label, value, cls = "", sub = "", c) => { const d = el("div", "m"); if (c) d.style.setProperty("--c", c); d.append(el("span", null, label)); const b = el("b", cls, value); d.append(b); if (sub) d.append(el("small", null, sub)); return d; };
   function ring(x, y, cls = "") { if (REDUCED) return; const r = el("i", "sig-ring " + cls); r.style.left = x + "px"; r.style.top = y + "px"; document.body.appendChild(r); setTimeout(() => r.remove(), 950); }
@@ -256,8 +258,8 @@
   const saveAlert = () => { try { localStorage.setItem("ss_alert", JSON.stringify({ phone: $("#lvPhone").value.trim(), email: $("#lvEmail").value.trim(), auto: $("#lvAuto").checked })); } catch (e) {} };
   ["#lvPhone", "#lvEmail", "#lvAuto"].forEach((s) => $(s).addEventListener("change", saveAlert));
   async function sendAlert(event, text, data) {
-    try { const r = await post("notify", { event, text, data, to: alertTo() }); const on = Object.values(r.channels).some(Boolean); $("#lvAlNote").textContent = on ? `Queued #${r.queued.join(", #")}: delivering with retries.` : t("v.alertNoKeys"); SND().confirm(); }
-    catch (e) { $("#lvAlNote").textContent = e && e.error ? e.error : "Backend offline: alert not queued."; SND().error(); }
+    try { const r = await post("notify", { event, text, data }); const on = (r.sent_to || []).length > 0; $("#lvAlNote").textContent = r.note ? r.note : on ? `Queued #${r.queued.join(", #")} to your verified ${r.sent_to.join(", ")}: delivering with retries.` : t("v.alertNoKeys"); SND().confirm(); }
+    catch (e) { $("#lvAlNote").textContent = e && (e.error || e.detail) ? (e.error || e.detail) : "Backend offline: alert not queued."; SND().error(); }
     live.sig = ""; setTimeout(loadOutbox, 400); setTimeout(loadOutbox, 2500);
   }
   $("#lvTest").addEventListener("click", (e) => { ringAt(e.currentTarget, "v"); sendAlert("test", `Test alert from STOCKSHOCK for ${live.sel.name}.`, { city: live.sel.name }); });
