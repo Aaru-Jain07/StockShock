@@ -32,9 +32,9 @@
 |---|---|
 | **What it is** | A travel company pre-buys hotel rooms, flight seats, transfers and experiences weeks ahead. Buy too few and you sell out; buy too many and you are left with unsold stock. STOCKSHOCK forecasts demand for every product and week (likely, low and high), tests a buy plan on **60 possible futures**, and picks how much to buy with an optimiser that caps the worst-5% loss. It then books the plan into a **double-entry, hash-chained ledger** and proves it by replaying the same weeks a year earlier against today's rule. |
 | **Try it** | `python backend/dev_server.py` → http://localhost:8000 → **▶ Judges: 1-click demo + 2-minute tour**. That opens a labelled on-device demo account and walks the command centre in 8 steps. |
-| **Proof (computed live)** | The engine replays the **2025–26 season** for Goa, every 8-week window planned with only the data available then and scored on what sold: **₹1.83 Cr** profit against **₹87.1 L** for today's rule (**+110%**), with **31% less cash** tied up in pre-buys and **37% less money lost on unsold stock**. It beat today's rule in **19 of 23 windows** (2 tied, 2 lost). Open `/api/proof?dest=goa`, or the Stress lab for any city. Simulated booking history, see below. |
+| **Proof (computed live)** | The engine replays the **2025–26 season** in **four cities** (Goa, Dubai, Bali, London), every 8-week window planned with only the data available then and scored on what sold, same budget for every plan: **₹22.09 Cr** profit against **₹13.95 Cr** for today's rule (**+58%**), and **+48%** against a fair second baseline that buys the same forecast with no optimiser (₹14.89 Cr). It won **78 of 92 windows** (6 tied, 8 lost). Per city: Goa +110%, Dubai +37%, Bali +99%, London +50%. Business case: about **₹6.1 L extra profit per ₹1 Cr pre-bought**. Open `/api/proof/cities`, `/api/proof?dest=goa`, or the Stress lab for any city. Simulated booking history, see below. |
 | **Never worse** | A plan never expects to earn less, or to serve a **smaller share of demand**, than today's rule on the same 60 futures. If nothing beats today's rule, today's rule ships unchanged. |
-| **Measured** | After start-up the catalog, radar, default plan, portfolio and world map answer in **2 to 5 ms**; a new city's first plan takes **under a second**, then under 1 ms. **50 automated tests** run on every push. |
+| **Measured** | After start-up the catalog, radar, default plan, portfolio and world map answer in **2 to 5 ms**; a new city's first plan takes **under a second**, then under 1 ms. **59 automated tests** run on every push. |
 | **Run it locally** | Python 3.10+ and `pip install numpy pandas scipy scikit-learn`, then `python backend/dev_server.py`. Every key is optional ([details ↓](#-run-it)). |
 | **Check it's working** | `status.html` runs 7 live checks (catalog, world search, forecast + buy plan, radar, world map, ledger chain, live feeds) and times each one. |
 | **Honest limits** | TBO's booking history is not public, so **the booking history is simulated**. Cities, airports, distances and exchange rates are real. Swap `data.history()` for TBO's export and the rest keeps working ([more ↓](#honest-capability-matrix)). |
@@ -73,6 +73,9 @@ Run it locally (below), open http://localhost:8000 and press **▶ Judges: 1-cli
 | Change | What it adds | How to see it |
 |---|---|---|
 | **Proof computed live** | `/api/proof` replays a whole past season (2025–26) window by window. The landing's proof cards, the ad's comparison and the Stress lab's season line all read it; no figure is typed into the page. `frontend/data/proof-goa.json` is the engine's own answer, shown at once while a cold server wakes, and a test fails if it ever disagrees with the engine. | Landing → act 05 · Stress lab |
+| **Abuse-proof alerts and codes** | Alerts go only to the signed-in person's own verified contact (sign-in email, or the phone they signed in with), never to an address typed into a request; caps per user, per IP and per day on SMS, email and alerts (HTTP 429); SMS open to +91 numbers only (`SS_SMS_PREFIXES`); ledger writes need a session; the judge demo gets a real short-lived session | `tests/test_abuse_limits.py` |
+| **Volt knows the proof** | Ask "which city should I pre-buy this week?" (radar top picks) or "did it beat today's rule last season?" (the four-city replay); a worst-5% that is still a profit reads as one | the Volt robot |
+| **Always warm** | A GitHub Actions ping every 10 minutes keeps the free Render service awake, so judges skip the one-minute cold start | `.github/workflows/keepalive.yml` |
 | **A repeatable past** | The simulated booking history is drawn once over a fixed span and cut at "today", so the same week has the same numbers every day (it used to re-roll as the date moved); the engine's library versions are pinned, so Render, CI and a laptop give the same answers. | `tests/test_history_stable.py` |
 | **Availability floor** | A plan must serve at least the same share of demand as today's rule, so extra profit never comes from turning agents' customers away; when nothing beats today's rule, today's rule (rate-card prices and all) is what ships. | `tests/test_never_worse.py` |
 | **Wider band at peaks** | Festival and holiday weeks get a band widened by how much wilder their errors were in the training history; peak-week coverage went from 53–66% to 81–88%. | Stress lab → band coverage |
@@ -123,7 +126,7 @@ pip install numpy pandas scipy scikit-learn
 python backend/dev_server.py          # http://localhost:8000  (python backend/dev_server.py 8811 for another port)
 ```
 
-**Run the tests:** `python -m unittest discover -s tests -v`. 44 checks in about 9 seconds: the API routes (on both the dev server and the FastAPI app Render runs), search ranking, plans (inside the budget, never worse than today's rule in a bad week, same answer twice), the ledger (balanced to 0 paise, tamper detected, idempotent), sign-in and reset codes, and the website (every script parses, every file a page asks for exists, cache versions match, every string translated in all 17 languages with its placeholders). GitHub runs them on every push (`.github/workflows/tests.yml`). Node.js is needed for the website checks; without it they are skipped.
+**Run the tests:** `python -m unittest discover -s tests -v`. 59 checks in about a minute: the API routes (on both the dev server and the FastAPI app Render runs), search ranking, plans (inside the budget, never worse than today's rule in a bad week, same answer twice), the ledger (balanced to 0 paise, tamper detected, idempotent), sign-in and reset codes, and the website (every script parses, every file a page asks for exists, cache versions match, every string translated in all 17 languages with its placeholders). GitHub runs them on every push (`.github/workflows/tests.yml`). Node.js is needed for the website checks; without it they are skipped.
 
 **Measure smoothness:** add `?fps=1` to any page (for example `/?fps=1` or `/console.html?fps=1`) and press **Scroll test** in the box that appears. It reports the average frame rate, the 1% low and long frames on your own machine ([docs/CAPTURE.md](docs/CAPTURE.md)).
 
@@ -298,6 +301,7 @@ The ad's end card, drawn as a vector:
 - **Simulated data is labelled.** The booking history is simulated because TBO's is not public, and the self-test, the back-test and the landing say so.
 - **Risk you can see.** Every plan shows the low-to-high band, the worst-5% loss and a comparison with today's rule, and the safety net never lets a plan do worse than today's rule on the same futures.
 - **Deliberate actions.** Bulk bookings need a hold to confirm; the ledger refuses illegal state changes and edits to entries.
+- **Abuse limits.** Alerts reach only the signed-in person's own verified contact; SMS, email and alerts have per-user, per-IP and daily caps; SMS is limited to +91 numbers; ledger writes require a session. Nobody can use the site to spam people or run up an SMS bill.
 - **Privacy and security.** Passwords are PBKDF2-SHA256 (200k rounds, per-user salt) and compared in constant time; session tokens and codes are stored only as hashes; codes are single use, expire in 10 minutes and are rate-limited. Keys stay on the server. Webhooks are https only and private addresses are refused. The ledger CSV is safe against spreadsheet formulas.
 - **Accessibility.** Keyboard-first (1 to 9 and 0, ⌘K, ?, Esc), labelled controls, reduced motion turns off the ad and calms every animation, at most one flash per second, right to left for Urdu and Arabic.
 
@@ -317,7 +321,7 @@ The ad's end card, drawn as a vector:
 | WebGL off, or the API down | ✅ the page stays usable; the landing demo falls back to a labelled simulation |
 | FastAPI entry point (`uvicorn app:app`) | ✅ deployed on Render and tested by CI (every route, the status checks, the 404 page) · `backend/dev_server.py` shares the same request handler |
 | Browser testing | ✅ every page and city picker checked in a cloud browser · ✅ built-in frame-rate meter (`?fps=1`, Scroll test) · ⚠️ that cloud browser has no graphics card, so the 3D film's frame rate still needs one run on a real laptop ([docs/CAPTURE.md](docs/CAPTURE.md)) |
-| Automated tests | ✅ 50 tests in `tests/` (engine, never-worse safety net, repeatable history, proof snapshot, ledger, sign-in, Brevo email, FastAPI routes, read-only deploys, website files, translations), run by GitHub on every push · `/api/selftest` runs 7 timed checks on the live engine |
+| Automated tests | ✅ 59 tests in `tests/` (engine, never-worse safety net, abuse limits, repeatable history, proof snapshot, ledger, sign-in, Brevo email, FastAPI routes, read-only deploys, website files, translations), run by GitHub on every push · `/api/selftest` runs 7 timed checks on the live engine |
 | Photos | ✅ Wikimedia Commons photos plus one team photo · credited on the site's **Photo credits** page (`credits.html`, linked from every footer) and in [PHOTO_CREDITS.md](PHOTO_CREDITS.md) |
 | README tour | ✅ cut from the pitch video (`docs/pitch.mp4`) · ⚠️ its landing frames were captured without a graphics card, so they show the 2D fallback · [docs/CAPTURE.md](docs/CAPTURE.md) recaptures them in 3D |
 
@@ -350,7 +354,7 @@ Python · NumPy · pandas · scikit-learn (HistGradientBoosting) · SciPy (HiGHS
 - **Email on Render:** codes and alerts go over Brevo's HTTPS API (`BREVO_API_KEY` + `EMAIL_FROM`), because Render's free plan blocks SMTP ports. SMTP still works for local runs.
 - **Status page on Render:** every engine route now reaches the engine on the FastAPI app too, so `/status.html` shows all 7 checks live (it showed "0 checks" before).
 - **A real 404 page** for mistyped addresses, and no more 404 noise in the browser console on a fresh clone.
-- **Repo tidy:** no Python cache or SQLite side files in git; 50 tests run on every push.
+- **Repo tidy:** no Python cache or SQLite side files in git; 59 tests run on every push.
 - **Proof you can check:** the season figures are computed by the engine (`/api/proof`), the past no longer changes from day to day, a plan never serves a smaller share of demand than today's rule, and the band is wider in festival weeks.
 - **Phones and speed:** real phone layouts, WebP photos loaded a few at a time, and a link-preview image.
 
