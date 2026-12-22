@@ -28,14 +28,19 @@
     exp: ["experience", "experiences", "activity", "activities", "tour", "tours", "pass", "passes", "transfer", "अनुभव", "experiencia", "experiencias", "expérience", "activité", "activités", "تجربة", "تجارب", "体験", "アクティビティ", "অভিজ্ঞতা", "అనుభవ", "அனுபவ", "અનુભવ", "تجربات", "ಅನುಭವ", "ଅନୁଭୂତି", "അനുഭവ", "ਤਜਰਬ"],
     careful: ["careful", "safe", "cautious", "conservative", "सावधान", "prudente", "prudent", "حذر", "慎重", "सावध", "সতর্ক", "সাৱধান", "జాగ్రత్త", "கவனம்", "સાવચેત", "محتاط", "ಎಚ್ಚರಿಕೆ", "ସତର୍କ", "ശ്രദ്ധ", "ਸਾਵਧਾਨ"],
     bold: ["bold", "aggressive", "risky", "साहसी", "audaz", "audacieux", "جريء", "大胆", "धाडसी", "সাহসী", "ధైర్య", "துணிவு", "સાહસિક", "دلیر", "ಧೈರ್ಯ", "ସାହସୀ", "ധീര", "ਦਲੇਰ"],
-    radar: ["radar", "opportunit", "top", "best", "where should", "अवसर", "रडार", "oportunidad", "opportunité", "فرص", "الفرص", "チャンス", "機会", "レーダー"],
+    radar: ["radar", "opportunit", "top", "best", "अवसर", "रडार", "oportunidad", "opportunité", "فرص", "الفرص", "チャンス", "機会", "レーダー"],
     portfolio: ["portfolio", "पोर्टफ़ोलियो", "पोर्टफोलियो", "cartera", "portefeuille", "محفظة", "ポートフォリオ"],
     whatif: ["what if", "shock", "drop", "drops", "fall", "falls", "rise", "rises", "if demand", "अगर", "गिरे", "बढ़े", "y si", "si la demanda", "cae", "sube", "et si", "baisse", "hausse", "ماذا لو", "انخفض", "ارتفع", "もし", "下が", "上が"],
     weather: ["weather", "rain", "forecast for", "मौसम", "बारिश", "clima", "tiempo", "lluvia", "météo", "pluie", "طقس", "الطقس", "مطر", "天気", "雨"],
     fx: ["currency", "exchange", "fx", "rate", "मुद्रा", "विनिमय", "divisa", "cambio", "devise", "taux", "عملة", "صرف", "為替", "通貨"],
     ledger: ["ledger", "spent", "audit", "balance", "लेजर", "खाता", "libro mayor", "grand livre", "دفتر", "台帳"],
     alert: ["alert", "notify", "sms", "whatsapp", "email", "text me", "message me", "अलर्ट", "सूचना", "aviso", "alerta", "avísame", "alerte", "alerte-moi", "تنبيه", "نبّهني", "نبهني", "通知"],
-    backtest: ["backtest", "back-test", "last year", "replay", "proof", "पिछले साल", "año pasado", "an dernier", "l'an dernier", "العام الماضي", "昨年", "去年"],
+    // asked without a city these mean "where should I look"; with a city named they are a plan for that city
+    radarSoft: ["where should", "which city", "which place", "where to", "where can", "what should i", "should i buy", "should i pre-buy", "what to buy", "this week",
+      "कहाँ", "किस शहर", "क्या खरीदूँ", "dónde", "qué ciudad", "où ", "quelle ville", "どこ"],
+    proof: ["beat", "won ", "win ", "season", "does it work", "how good", "results", "better than", "proof", "prove", "track record",
+      "जीता", "सबूत", "सीज़न", "temporada", "saison", "موسم", "シーズン", "勝"],
+    backtest: ["backtest", "back-test", "last year", "replay", "पिछले साल", "año pasado", "an dernier", "l'an dernier", "العام الماضي", "昨年", "去年"],
     neg: ["drop", "drops", "fall", "falls", "down", "less", "गिरे", "घटे", "cae", "baja", "baisse", "انخفض", "下が", "減"],
   };
   const ALIAS = {
@@ -81,12 +86,14 @@
     let intent = "plan";
     if (has(f, W.alert)) intent = "alert";
     else if (has(f, W.ledger)) intent = "ledger";
+    else if (has(f, W.proof)) intent = "proof";
     else if (has(f, W.backtest)) intent = "backtest";
     else if (shock != null || has(f, ["what if", "ماذا لو", "もし", "y si", "et si", "क्या होगा"])) intent = "whatif";
     else if (has(f, W.weather)) intent = "weather";
     else if (has(f, W.fx)) intent = "fx";
     else if (has(f, W.portfolio)) intent = "portfolio";
     else if (has(f, W.radar)) intent = "radar";
+    else if (has(f, W.radarSoft)) intent = "radarSoft";
     else if (/^(help|\?|मदद|ayuda|aide|مساعدة|ヘルプ)/.test(f.trim())) intent = "help";
     return { intent, kind, risk, shock };
   }
@@ -99,6 +106,7 @@
 
   async function answer(text) {
     const p = parse(text);
+    if (p.intent === "radarSoft") p.intent = (await findCity(text)) ? "plan" : "radar";
     if (p.intent === "help") return { text: t("v.help") };
     if (p.intent === "radar") {
       const r = await getJSON(API + "/radar?limit=5");
@@ -118,8 +126,24 @@
       return { text: r.note || (on.length ? t("v.alert", { sent: on.join(", ") }) : t("v.alertNoKeys")), actions: [{ label: t("v.openIt"), mod: "live" }] };
     }
     if (p.intent === "portfolio") return { text: t("mod.portfolio.d"), actions: [{ label: t("v.openIt"), mod: "portfolio" }] };
+    if (p.intent === "proof") {      // the engine's season replay: one city if named, else all four featured cities
+      const pc = (x) => (x == null ? "—" : (x >= 0 ? "+" : "") + Math.round(x) + "%");
+      const named = await findCity(text);
+      if (named && named.featured) {
+        const r = await getJSON(`${API}/proof?dest=${encodeURIComponent(named.id)}`), w = r.windows, s2 = r.season_total;
+        return { text: t("v.proofCity", { city: named.name, won: w.won, total: w.n, tied: w.tied, lost: w.lost, ss: inr(s2.stockshock_profit), td: inr(s2.today_profit), up: pc(s2.profit_uplift_pct) }), actions: [{ label: t("v.openIt"), mod: "lab", sel: sel(named) }] };
+      }
+      const r = await getJSON(`${API}/proof/cities`), T = r.total;
+      return { text: t("v.proof", { n: r.cities.length, won: T.won, total: T.n, up: pc(T.profit_uplift_pct), ss: inr(T.stockshock_profit), td: inr(T.today_profit), upf: pc(T.profit_uplift_vs_smart_pct) }), actions: [{ label: t("v.openIt"), mod: "lab" }] };
+    }
     const city = (await findCity(text)) || (p.intent === "plan" && !p.kind ? null : (await catalog()).find((d) => d.id === "goa"));
-    if (!city) return { text: t("v.unknown", { help: t("v.help") }) };
+    if (!city) {   // a question with no city: offer where to look this week rather than a dead end
+      try {
+        const r = await getJSON(API + "/radar?limit=5"), list = (r.rows || []).slice(0, 3).map((x) => `${x.dest} · ${x.product} (${x.score})`).join("; ");
+        if (list) return { text: t("v.radar", { list }) + " " + t("v.unknown", { help: t("v.help") }), actions: [{ label: t("v.openIt"), mod: "radar" }] };
+      } catch (e) { /* engine offline */ }
+      return { text: t("v.unknown", { help: t("v.help") }) };
+    }
     const c = city.featured ? city : { ...city, featured: false };
     const kind = p.kind || "hotel";
     if (p.intent === "weather" || p.intent === "fx") {
@@ -141,7 +165,10 @@
     const r = await getJSON(`${API}/plan?${where(c)}&kinds=${KINDS[kind]}&risk=${p.risk}&weeks=8`);
     const k = r.kpis, pr = (r.products || [])[0], w = pr && pr.weeks && pr.weeks[0];
     const first = w ? `${pr.name} → ${w.action} ${w.q}` : "—";
-    return { text: t("v.plan", { city: c.name, kind: pretty(t(KLBL[kind])), risk: pretty(t("risk." + p.risk)), profit: inr(k.stockshock.expected_profit), today: inr(k.today.expected_profit), spend: inr(k.stockshock.spend), worst: inr(k.stockshock.worst5_loss), first }),
+    // worst5_loss below zero means even the worst 5% of futures make money: say so, instead of a "loss" of minus something
+    const base = { city: c.name, kind: pretty(t(KLBL[kind])), risk: pretty(t("risk." + p.risk)), profit: inr(k.stockshock.expected_profit), today: inr(k.today.expected_profit), spend: inr(k.stockshock.spend), first };
+    const worstLoss = k.stockshock.worst5_loss;
+    return { text: worstLoss <= 0 ? t("v.plan2", { ...base, gain: inr(-worstLoss) }) : t("v.plan", { ...base, worst: inr(worstLoss) }),
       actions: [{ label: t("v.openIt"), mod: MOD[kind], sel: sel(c), risk: p.risk }] };
   }
 

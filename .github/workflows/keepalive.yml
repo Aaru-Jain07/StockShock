@@ -1,0 +1,16 @@
+# Render's free plan sleeps after 15 idle minutes and takes about a minute to wake.
+# Pinging every 10 minutes keeps the judge-facing site warm (one service fits in the free 750 hours a month).
+name: keep-alive
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Wake and warm the site
+        run: |
+          curl -fsS --max-time 120 https://stockshock.onrender.com/api/health -o /dev/null || true
+          curl -fsS --max-time 120 "https://stockshock.onrender.com/api/portfolio?ids=goa,dubai,bali,london&budget_inr=30000000&weeks=8&risk=balanced&kinds=flight,hotel,activity,transfer" -o /dev/null || true

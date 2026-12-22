@@ -94,7 +94,8 @@
         const w = p.windows, t = p.season_total, up = t.profit_uplift_pct;
         $("#btSeason").textContent = `2025–26 season, ${p.destination.name}: STOCKSHOCK beat today's rule in ${w.won} of ${w.n} 8-week windows`
           + ` (${w.tied} tied, ${w.lost} lost) and made ${inr(t.stockshock_profit)} vs ${inr(t.today_profit)} over 48 weeks`
-          + (up == null ? "." : ` (${up >= 0 ? "+" : ""}${up}%).`) + " The chart below is one of those windows.";
+          + (up == null ? "." : ` (${up >= 0 ? "+" : ""}${up}%).`) + (w.tied ? ` A tie means no plan served as many travellers as today's rule and earned more, so the engine shipped today's rule unchanged: it never ships a plan that does worse.` : "")
+          + " The chart below is one of those windows.";
       }).catch(() => { if (lab.btKey === mine) $("#btSeason").textContent = ""; });
     }
   }

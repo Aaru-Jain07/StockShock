@@ -2,10 +2,10 @@
    - Pages: network first, cache when offline. Scripts, styles, data: stale-while-revalidate — served from cache at once, refreshed in the background.
    - GET /api/*: network first with a 2.5 s timeout, falling back to the last good answer, so the console still opens offline.
    - POST and anything cross-origin (fonts, Wikimedia photos) pass straight through. Auth routes are never cached. */
-const V = "ss-v55";
+const V = "ss-v56";
 const SHELL = ["./", "index.html", "signin.html", "console.html", "guide.html", "status.html", "style.css?v=17", "landing.css?v=17", "v9.css?v=24", "polish.css?v=15",
-  "lite.css?v=17", "shell.css?v=19", "i18n.js?v=17", "i18n-in.js?v=15", "i18n-v14.js?v=15", "i18n-v16.js?v=16", "i18n-v18.js?v=20", "i18n-v20.js?v=5", "fps.js?v=1", "credits.html", "v18.css?v=28", "pages.css?v=16", "app.js?v=25", "polish.js?v=18", "volt.js?v=17", "shell.js?v=18", "plans.js?v=2",
-  "console-v9.js?v=25", "ovmap.js?v=19", "tour.js?v=18", "console-sound.js?v=15", "lens.js?v=26", "ad-sound.js?v=20", "meter.js?v=15", "landing.js?v=30",
+  "lite.css?v=17", "shell.css?v=19", "i18n.js?v=17", "i18n-in.js?v=15", "i18n-v14.js?v=15", "i18n-v16.js?v=16", "i18n-v18.js?v=20", "i18n-v20.js?v=6", "fps.js?v=1", "credits.html", "v18.css?v=28", "pages.css?v=16", "app.js?v=25", "polish.js?v=18", "volt.js?v=18", "shell.js?v=18", "plans.js?v=2",
+  "console-v9.js?v=26", "ovmap.js?v=19", "tour.js?v=18", "console-sound.js?v=15", "lens.js?v=26", "ad-sound.js?v=20", "meter.js?v=15", "landing.js?v=30",
   "sw-register.js?v=16", "proof.js?v=3", "data/proof-goa.json", "data/proof-cities.json", "signin.js?v=21", "film2d.js?v=25", "data/top.json", "data/land.png", "reel/dubai.webp"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u))))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== V + "-api").map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
