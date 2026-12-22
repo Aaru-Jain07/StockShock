@@ -204,7 +204,8 @@ $$(".si-soc").forEach((b) => b.addEventListener("click", () => {
 }));
 $("#pvGo").addEventListener("click", () => { const nm = $("#pvName").value.trim() || `${LABEL[prov]} demo`; grant({ name: nm, email: `demo.${prov}@stockshock.local`, provider: prov + "-demo" }, true); });
 fetch(`${API}/auth/config`).then((r) => (r.ok ? r.json() : Promise.reject())).then((c) => {
-  CFG = c; (c.providers || []).forEach((p) => { const b = $(`.si-soc[data-p="${p.id}"]`); if (b) b.dataset.cfg = p.configured ? "1" : "0"; });
+  // only sign-in options this server has keys for are shown (every provider button starts hidden and appears once its keys are added)
+  CFG = c; (c.providers || []).forEach((p) => { const b = $(`.si-soc[data-p="${p.id}"]`); if (!b) return; b.dataset.cfg = p.configured ? "1" : "0"; b.hidden = !p.configured; });
   if (c.google_client_id) {   // the official Google button (Google Identity Services) takes the Google slot
     const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
     sc.onload = () => { try {
