@@ -260,26 +260,8 @@ body.typing .si-tape { opacity: .85; }
 @media (prefers-reduced-motion: reduce) { .si-tape-in { animation: none; } }
 
 /* ---------- v10: first-run tour ---------- */
-.tour { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: rgba(5, 4, 12, .72); animation: tourIn .4s var(--ease, ease) both; }
-@keyframes tourIn { from { opacity: 0; } }
-.tour-card { position: relative; width: min(560px, calc(100vw - 32px)); padding: 26px 26px 20px; border: 1px solid var(--hair, rgba(157,123,255,.25)); background: linear-gradient(180deg, rgba(20, 15, 44, .97), rgba(8, 7, 18, .98)); box-shadow: 6px 6px 0 rgba(255, 210, 31, .2); animation: tourCard .5s cubic-bezier(.16, 1, .3, 1) both; }
-@keyframes tourCard { from { opacity: 0; transform: translateY(22px) scale(.97); } }
-.tour-card::before, .tour-card::after { content: "+"; position: absolute; font: 400 14px "IBM Plex Mono", monospace; color: var(--volt, #ffd21f); }
-.tour-card::before { left: -6px; top: -11px; } .tour-card::after { right: -6px; bottom: -11px; }
-.tour-k { margin: 0; font: 600 10px "IBM Plex Mono", monospace; letter-spacing: .2em; color: var(--cyan, #2ee6f0); }
-.tour-h { margin: 6px 0 8px; font: 700 26px/1.12 "Space Grotesk", sans-serif; letter-spacing: -.03em; }
-.tour-p { margin: 0; color: var(--muted, #9b95b8); font-size: 14.5px; line-height: 1.55; }
-.tour-art { height: 120px; margin: 16px 0; display: grid; place-items: center; border: 1px dashed rgba(157, 123, 255, .25); font: 600 40px "Space Grotesk"; position: relative; overflow: hidden; }
-.tour-art span { animation: tourArt 2.4s ease-in-out infinite; } @keyframes tourArt { 50% { transform: translateY(-6px) scale(1.06); } }
-.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
-.tour-dots { display: flex; gap: 6px; } .tour-dots i { width: 18px; height: 3px; background: rgba(255, 255, 255, .14); transition: background .3s, width .3s; } .tour-dots i.on { background: var(--volt, #ffd21f); width: 30px; }
-.tour-btns { display: flex; gap: 8px; }
-.tour-btns button { padding: 9px 14px; border: 1px solid rgba(157, 123, 255, .3); background: transparent; color: var(--fg, #edeaff); font: 600 10.5px "IBM Plex Mono", monospace; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
-.tour-btns .go { background: var(--volt, #ffd21f); color: #140f00; border-color: var(--volt, #ffd21f); }
-.tour-spot { position: fixed; z-index: 2147482999; pointer-events: none; border: 1.5px solid var(--volt, #ffd21f); box-shadow: 0 0 0 9999px rgba(5, 4, 12, .55), 0 0 24px rgba(255, 210, 31, .5); transition: all .5s cubic-bezier(.16, 1, .3, 1); }
 .vp-tour { border: 1px solid var(--hair); background: transparent; color: var(--muted); font: 600 9.5px var(--pm); letter-spacing: .1em; padding: 5px 7px; cursor: pointer; text-transform: uppercase; }
 .vp-tour:hover { color: var(--volt); border-color: var(--volt); }
-@media (prefers-reduced-motion: reduce) { .tour, .tour-card, .tour-art span { animation: none; } .tour-spot { transition: none; } }
 
 /* ---------- v10: Urdu / Indic scripts ---------- */
 html[lang="ur"] body { font-family: "Noto Nastaliq Urdu", "Space Grotesk", system-ui, sans-serif; }
@@ -545,3 +527,35 @@ body.reel-off .reel-grain, body.reel-off .reel-hud * { animation-play-state: pau
 .proof-cities th { text-align: left; font: 600 10.5px/1.2 var(--pm, monospace); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,.12); }
 .proof-cities td { padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,.06); color: var(--fg); }
 .proof-cities td:first-child { font-weight: 600; }
+
+/* v22 judge tour: spotlight + card beside the feature */
+.tour { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; transition: background .4s ease; }
+.tour.dim { background: rgba(5, 4, 12, .74); pointer-events: auto; }
+.tour-card { position: fixed; pointer-events: auto; width: min(400px, calc(100vw - 32px)); padding: 20px 20px 16px; border: 1px solid rgba(255, 210, 31, .45); background: linear-gradient(180deg, rgba(22, 16, 48, .98), rgba(8, 7, 18, .99)); box-shadow: 6px 6px 0 rgba(255, 210, 31, .22), 0 20px 60px rgba(0, 0, 0, .55); transition: left .45s cubic-bezier(.16, 1, .3, 1), top .45s cubic-bezier(.16, 1, .3, 1); }
+.tour-card.in { animation: tourCard .45s cubic-bezier(.16, 1, .3, 1) both; }
+.tour-card.tour-dock.tour-dock-top { top: 12px !important; bottom: auto; }
+.tour-card.tour-dock { left: 12px !important; right: 12px; bottom: 12px; top: auto !important; width: auto; }
+.tour-card::before, .tour-card::after { content: "+"; position: absolute; font: 400 14px "IBM Plex Mono", monospace; color: var(--volt, #ffd21f); }
+.tour-card::before { left: -6px; top: -11px; } .tour-card::after { right: -6px; bottom: -11px; }
+.tour-k { margin: 0 0 8px; font: 500 11px/1.3 "IBM Plex Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--volt, #ffd21f); }
+.tour-h { margin: 0 0 8px; font: 600 22px/1.2 "Space Grotesk", system-ui, sans-serif; color: #fff; }
+.tour-p { margin: 0 0 12px; font-size: 14.5px; line-height: 1.55; color: rgba(236, 232, 255, .86); }
+.tour-try { margin: 0 0 14px; padding: 9px 11px; border-left: 2px solid var(--cyan, #22d3ee); background: rgba(34, 211, 238, .08); font-size: 13.5px; line-height: 1.45; color: #e8fbff; }
+.tour-try b { font: 600 10.5px "IBM Plex Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan, #22d3ee); margin-right: 4px; }
+.tour-bar { height: 3px; background: rgba(255, 255, 255, .1); margin-bottom: 14px; overflow: hidden; }
+.tour-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd21f, #ff8a3d); transition: width .45s cubic-bezier(.16, 1, .3, 1); }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tour-btns { display: flex; gap: 8px; }
+.tour-foot button { font: 600 12.5px "IBM Plex Mono", monospace; padding: 8px 13px; border: 1px solid rgba(255, 255, 255, .22); background: transparent; color: #fff; cursor: pointer; }
+.tour-foot button.ghost { border-color: transparent; color: rgba(236, 232, 255, .6); padding-left: 0; }
+.tour-foot button.go { background: var(--volt, #ffd21f); color: #120c00; border-color: var(--volt, #ffd21f); }
+.tour-foot button:disabled { opacity: .35; cursor: default; }
+.tour-foot button:focus-visible { outline: 2px solid var(--cyan, #22d3ee); outline-offset: 2px; }
+.tour-spot { position: fixed; z-index: 2147482999; pointer-events: none; border: 2px solid var(--volt, #ffd21f); box-shadow: 0 0 0 200vmax rgba(5, 4, 12, .68), 0 0 28px rgba(255, 210, 31, .55); transition: all .5s cubic-bezier(.16, 1, .3, 1); animation: tourPulse 1.8s ease-in-out infinite; }
+.tour-spot.two { box-shadow: 0 0 28px rgba(34, 211, 238, .5); border-color: var(--cyan, #22d3ee); }
+@keyframes tourCard { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes tourPulse { 50% { outline: 6px solid rgba(255, 210, 31, .18); outline-offset: 4px; } }
+@media (prefers-reduced-motion: reduce) { .tour-card, .tour-card.in, .tour-spot { animation: none; transition: none; } }
+/* v22: the four-city table reads on a solid panel, above the scene and the wire */
+.proof-cities { position: relative; z-index: 2; background: rgba(9, 8, 20, .94); border: 1px solid rgba(157, 123, 255, .2); padding: 4px 6px; }
+#landing .act h2 { text-shadow: 0 2px 22px rgba(7, 6, 15, .95), 0 0 3px rgba(7, 6, 15, .9); }

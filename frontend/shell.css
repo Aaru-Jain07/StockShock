@@ -138,3 +138,18 @@ body.show-keys .console.shell2 { height: calc(100vh - 28px); }
 .plans-list li:not(.pl-hdr) button:first-child:hover { border-color: var(--volt); }
 .plans-list li:not(.pl-hdr) button:first-child.on { border-color: var(--volt); box-shadow: 3px 3px 0 var(--volt); }
 .plans-list li.pl-hdr { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line-2); color: var(--volt); }
+/* v22: judge-first guide */
+.guide-modal .gm .gm-lead { font-size: 15px; line-height: 1.55; color: rgba(236, 232, 255, .9); margin: 6px 0 14px; }
+.guide-modal .gm .gm-tour { font: 700 14px "IBM Plex Mono", monospace; padding: 11px 18px; background: var(--volt, #ffd21f); color: #140f00; border: 0; border-radius: 10px; cursor: pointer; margin-bottom: 6px; }
+.guide-modal .gm .gm-path { list-style: none; padding: 0; margin: 6px 0 4px; display: grid; gap: 8px; }
+.guide-modal .gm .gm-path li { display: grid; grid-template-columns: 38px 170px 1fr; gap: 10px; align-items: baseline; font-size: 13.5px; line-height: 1.45; }
+.guide-modal .gm kbd { display: inline-block; min-width: 30px; text-align: center; padding: 3px 6px; font: 600 12px "IBM Plex Mono", monospace; color: #140f00; background: var(--volt, #ffd21f); border-radius: 6px; }
+.guide-modal .gm .gm-mods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.guide-modal .gm .gm-mod { display: grid; grid-template-columns: 34px 1fr; gap: 2px 10px; text-align: left; padding: 10px 12px; border: 1px solid rgba(157, 123, 255, .25); background: rgba(255, 255, 255, .02); color: inherit; border-radius: 10px; cursor: pointer; font: inherit; }
+.guide-modal .gm .gm-mod:hover, .guide-modal .gm .gm-mod:focus-visible { border-color: var(--volt, #ffd21f); }
+.guide-modal .gm .gm-mod kbd { grid-row: span 3; align-self: start; }
+.guide-modal .gm .gm-mod strong { font-size: 14px; }
+.guide-modal .gm .gm-mod span { font-size: 12.5px; line-height: 1.4; color: rgba(236, 232, 255, .78); }
+.guide-modal .gm .gm-mod em { font-style: normal; font-size: 12px; color: var(--cyan, #22d3ee); }
+.guide-modal .gm .gm-links { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+@media (max-width: 640px) { .guide-modal .gm .gm-mods { grid-template-columns: 1fr; } .guide-modal .gm .gm-path li { grid-template-columns: 34px 1fr; } .guide-modal .gm .gm-path li span { grid-column: 2; } }

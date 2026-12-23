@@ -11,7 +11,7 @@
     "sh.activity": "Activity", "sh.ins": "Insights", "sh.bell": "Alerts", "sh.bellNone": "Nothing needs you right now.",
     "sh.k1": "tabs", "sh.k2": "search", "sh.k3": "command menu", "sh.k4": "move", "sh.k5": "evidence", "sh.k6": "all shortcuts", "sh.k7": "close",
     "sh.loaded": "loaded in", "sh.boardH": "Board: every place by today's score",
-    "si.judge": "▶ 1-click judge demo", "si.judgeNote": "Opens an on-device demo account. No sign-up, nothing is sent.",
+    "si.judge": "▶ 1-click judge demo", "si.judgeNote": "Opens the shared demo account and the guided tour. No sign-up; no alerts are sent.",
     "tour.sideH": "Today's places", "tour.palH": "The command menu", "tour.guideH": "Help is always one click away",
     "tour.pal": "Ctrl/⌘ K opens the command menu: type a city, a module or an action and press Enter.",
     "tour.side": "Today's places, best opportunity first. Click one to plan stock there.",
@@ -32,7 +32,7 @@
     "tour.pal": "Ctrl/⌘ K कमांड मेनू खोलता है: शहर, मॉड्यूल या काम लिखें और Enter दबाएँ।",
     "tour.side": "आज की जगहें, सबसे अच्छा मौका सबसे ऊपर। वहाँ स्टॉक प्लान करने के लिए किसी पर क्लिक करें।",
     "tour.guide": "यूज़र गाइड हर स्क्रीन समझाता है। टूर ▶ से कभी भी फिर चलाएँ।",
-    "si.judge": "▶ 1-क्लिक जज डेमो", "si.judgeNote": "डिवाइस पर डेमो खाता खोलता है। साइन-अप नहीं, कुछ भी भेजा नहीं जाता।"
+    "si.judge": "▶ 1-क्लिक जज डेमो", "si.judgeNote": "साझा डेमो खाता और गाइडेड टूर खोलता है। साइन-अप नहीं; कोई अलर्ट नहीं भेजा जाता।"
   };
   I18N.extend({ en, hi });
 })();

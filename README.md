@@ -68,7 +68,17 @@ Run it locally (below), open http://localhost:8000 and press **▶ Judges: 1-cli
 | **Ledger** | Double-entry, hash-chained ledger in integer paise: verify, reconcile and export to CSV |
 | **Live & alerts** | 7-day weather and exchange rates per city, and alerts by SMS, WhatsApp, email or a signed webhook |
 
-## 🆕 Latest · v21
+## 🆕 Latest · v22 (judge-ready)
+
+| Change | What it adds | How to see it |
+|---|---|---|
+| **Spotlight guided tour** | 17 steps; each opens the real module, scrolls to the feature, dims everything else and frames it, with what it does and one thing to try (map, plan set-up, profit vs today's rule, demand band, buy list, flights and experiences, radar, portfolio, orders, 60 futures, stress lab, season proof, ledger, live and alerts, Volt, keyboard). Back / Next / Skip, ← → Esc, phone layout, all 17 languages | 1-click judge demo, or ▶ in the top bar |
+| **Judge-first user guide** | In-console guide: a 5-minute path, every module with its key and one thing to try (click a card to jump there), what is real; `guide.html` rewritten to match, with the proof and safety notes | 📖 in the top bar, `/guide.html` |
+| **Shortcut panel** | Grouped: open a module, work in a list, find and do, help, with plain descriptions | ⌨ or `?` |
+| **Landing polish** | The top bar turns solid past the hero so nothing scrolls under it; the four-city table sits on a solid panel; act headings get a dark halo over the 3D scene | the landing |
+| **Judges on one network** | Judge-demo sessions per address raised to 40 an hour | `guard.py` |
+
+## v21
 
 | Change | What it adds | How to see it |
 |---|---|---|

@@ -239,9 +239,15 @@
   let kIdx = -1;
   const focusRow = (i) => { const rows = rowsNow(); if (!rows.length) return; kIdx = (i + rows.length) % rows.length; rows.forEach((r, j) => r.classList.toggle("kfocus", j === kIdx)); rows[kIdx].scrollIntoView({ block: "nearest", behavior: REDUCED ? "auto" : "smooth" }); snd.crackle(0.3); };
   const help = el("div", "kbd-help", null, { role: "dialog", "aria-label": "Keyboard shortcuts" }); help.hidden = true;
-  { const box = el("div", "kbd-in"); box.appendChild(el("p", "eyebrow", "KEYBOARD"));
-    [...MODS.map((m, i) => [String((i + 1) % 10), m]), ["J / K", "move through rows"], ["Enter", "open the evidence for a row"], ["/", "search a city"], ["Ctrl/⌘ K", "command palette"], ["?", "this panel"], ["Esc", "close"]]
-      .forEach(([k, t]) => { const r = el("div"); r.appendChild(el("kbd", "", k)); r.appendChild(el("span", "", t)); box.appendChild(r); });
+  { const box = el("div", "kbd-in"); box.appendChild(el("p", "eyebrow", "KEYBOARD SHORTCUTS"));
+    const NAMES = ["Overview", "Radar", "Portfolio", "Flights", "Hotels", "Experiences", "Orders", "Stress lab", "Ledger", "Live & alerts"];
+    const group = (title, rows) => { const g = el("section", "kbd-g"); g.appendChild(el("h5", "", title));
+      rows.forEach(([k, t]) => { const r = el("div"); r.appendChild(el("kbd", "", k)); r.appendChild(el("span", "", t)); g.appendChild(r); }); box.appendChild(g); };
+    group("Open a module", NAMES.map((n, i) => [String((i + 1) % 10), n]));
+    group("Work in a list", [["J", "next row (plan lines, radar, portfolio, orders)"], ["K", "previous row"], ["Enter", "open the evidence behind that row"]]);
+    group("Find and do", [["Ctrl/⌘ K", "command menu: any module, city or action"], ["/", "search a city"]]);
+    group("Help", [["?", "show or hide this panel"], ["Esc", "close any panel or drawer"], ["▶", "top bar: replay the guided tour"], ["📖", "top bar: user guide"]]);
+    box.appendChild(el("p", "kbd-foot", "Shortcuts pause while you are typing in a field."));
     help.appendChild(box); document.body.appendChild(help); help.addEventListener("click", () => (help.hidden = true)); }
   addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette.open(); return; }

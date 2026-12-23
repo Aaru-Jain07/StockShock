@@ -40,15 +40,26 @@
   keysFit(); wide.addEventListener && wide.addEventListener("change", keysFit);
 
   // ---------- user guide (modal; the full page is guide.html) ----------
-  const GUIDE = [
-    ["What STOCKSHOCK does", "It tells a travel seller how much inventory to buy, where and when: flight seat blocks, hotel room blocks and experience passes. For each place it forecasts demand, runs 60 what-if futures and picks the quantity that earns most while keeping the bad-case loss in check (CVaR)."],
-    ["The layout", "Left: today's places, best opportunity first (filter them, or open ▦ Board to see all of them as cards). Middle: ten modules as tabs. Right: Volt, the assistant, with the activity log under it. Top: ⌘K command menu, alerts 🔔, this guide, the guided tour and shortcuts."],
-    ["Plan a buy", "Click a place on the left, or open Flights, Hotels or Experiences and search any of 171,567 cities. The plan shows the likely demand range, the quantity to book and why. Use − / + or the slider to buy more or less than the plan, then Book."],
-    ["Portfolio and Radar", "Radar ranks every place and product by today's score. Portfolio spreads one budget across many places and shows the risk of the whole book."],
-    ["Stress lab, Ledger, Live", "The Stress lab shocks demand up or down and shows what the plan would lose. The Ledger is a hash-chained record of every order, so any change is visible. Live shows today's FX and the alerts."],
-    ["Ask Volt", "Type or press the mic and speak in any of 17 languages. Volt answers from the engine and can open a module for you. On a narrow screen tap the robot to open it."],
-    ["Keys", "1–9 and 0 open the tabs · Ctrl/⌘ K command menu · / search · J/K move · Enter opens the evidence · ? all shortcuts · Esc closes."],
-    ["What is real", "Cities, airports, distances, today's exchange rates and the maths are real. Booking history is simulated because TBO's is not public, and every screen that uses it says so."]
+  // v22: the in-console guide is written for a judge opening the link alone: a 5-minute path, then every module with one thing to try
+  const PATH = [
+    ["▶", "Take the guided tour", "17 short steps; each opens the real screen and lights up the feature it explains (about 3 minutes)."],
+    ["5", "Plan a pre-buy", "Hotels: pick a city and a risk appetite, read profit vs today's rule, then press and hold Book on one week."],
+    ["7", "Confirm it", "Orders: confirm the line you booked. It is held, then committed in the ledger."],
+    ["9", "Verify the money trail", "Ledger: press Verify chain. Every entry is double-entry, in whole paise, SHA-256 chained."],
+    ["8", "Check the proof", "Stress lab: shock demand −30%, then read the 2025–26 season replay against today's rule."],
+    ["🤖", "Ask Volt", "\u201cWhich city should I pre-buy this week?\u201d by text or voice, in any of 17 languages."],
+  ];
+  const MODULES = [
+    ["1", "Overview", "Live opportunity map of 118 cities, today's top picks and brief.", "Click a dot on the map."],
+    ["2", "Radar", "Every place, product and week ranked, with the reasons.", "J/K to move, Enter for evidence."],
+    ["3", "Portfolio", "One budget split across up to 8 cities and every product.", "Add a city, change the budget."],
+    ["4", "Flights", "Airline seat blocks on a route.", "Pick from and to airports."],
+    ["5", "Hotels", "Room blocks for any of 1,71,567 cities: forecast band, buy list, risk.", "Switch Balanced to Bold."],
+    ["6", "Experiences", "Passes for tours and attractions.", "Search any city."],
+    ["7", "Orders", "Every pre-buy in one book: hold, confirm, cancel.", "Confirm all pending."],
+    ["8", "Stress lab", "Shock demand or price; 60 futures; season back-test.", "Drag Demand shock."],
+    ["9", "Ledger", "Double-entry, hash-chained record of every rupee; CSV export.", "Verify chain."],
+    ["0", "Live & alerts", "Real 7-day weather and FX; alerts to your own verified contact.", "Send test alert."],
   ];
   const gm = $("#guideModal");
   function guide() {
@@ -57,14 +68,30 @@
     const box = el("div", "gm"); box.setAttribute("role", "document");
     const x = el("button", "kbtn gm-x", "×"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", close);
     const h = el("h3", null, t("hero.guide", "User guide")); h.id = "guideH";
-    box.append(x, h, el("p", "muted small", "STOCKSHOCK · VoyageHack 3.0"));
-    GUIDE.forEach(([a, b]) => { box.append(el("h4", null, a), el("p", null, b)); });
-    const row = el("p"); const full = el("a", "link", "Open the full guide →"); full.href = "guide.html";
-    const st = el("a", "link", "System status →"); st.href = "status.html"; st.style.marginLeft = "14px";
-    const tour = el("button", "kbtn", "▶ " + t("sh.tour", "Guided tour")); tour.type = "button"; tour.style.marginLeft = "14px";
-    tour.addEventListener("click", () => { close(); if (window.SS_TOUR) SS_TOUR.start(true); });
-    row.append(full, st, tour); box.append(row);
-    gm.append(box); gm.hidden = false; x.focus(); act("📖 " + t("hero.guide", "User guide"));
+    box.append(x, h, el("p", "muted small", "STOCKSHOCK · VoyageHack 4.0 · TBO inventory optimisation"));
+    box.append(el("p", "gm-lead", "STOCKSHOCK tells a travel company how much hotel, flight and experience stock to pre-buy each week, tests each plan on 60 possible futures, and books it with a money trail anyone can verify. A plan that earns less than today's rule, or serves fewer travellers, is never shipped."));
+    const tourBig = el("button", "gm-tour", "▶ " + t("sh.tour", "Guided tour")); tourBig.type = "button";
+    tourBig.addEventListener("click", () => { close(); if (window.SS_TOUR) SS_TOUR.start(true); });
+    box.append(tourBig);
+    box.append(el("h4", null, "Judge's 5-minute path"));
+    const ol = el("ol", "gm-path");
+    PATH.forEach(([k, a, b]) => { const li = el("li"); li.append(el("kbd", null, k), el("strong", null, a), el("span", null, b)); ol.append(li); });
+    box.append(ol);
+    box.append(el("h4", null, "Every module (press its key)"));
+    const tb = el("div", "gm-mods");
+    MODULES.forEach(([k, n, d, tr]) => { const r = el("button", "gm-mod"); r.type = "button"; r.append(el("kbd", null, k), el("strong", null, n), el("span", null, d), el("em", null, "Try: " + tr));
+      r.addEventListener("click", () => { close(); location.hash = "#/console/" + ["overview", "radar", "portfolio", "flights", "hotels", "experiences", "orders", "lab", "ledger", "live"][(+k + 9) % 10]; }); tb.append(r); });
+    box.append(tb);
+    box.append(el("h4", null, "Around the modules"));
+    box.append(el("p", null, "Left: today's places, best first (▦ Board shows them as cards) and your saved plans. Right: Volt, the robot co-pilot, with the activity log under it. Top: Ctrl/⌘ K command menu, language, sound, alerts 🔔, this guide 📖, the tour ▶, shortcuts ⌨ and the order basket."));
+    box.append(el("h4", null, "Keyboard"));
+    box.append(el("p", null, "1–9 and 0 open the modules · Ctrl/⌘ K command menu · / search a city · J / K move through rows · Enter opens a row's evidence · ? every shortcut · Esc closes."));
+    box.append(el("h4", null, "What is real"));
+    box.append(el("p", null, "Real: 1,71,567 cities, airports and distances, today's exchange rates and weather, the forecasting, optimisation and ledger maths, and the SMS / WhatsApp / email alerts. Simulated: the booking history, because TBO's is not public; every screen that uses it says so."));
+    const row = el("p", "gm-links"); const full = el("a", "link", "Full guide page →"); full.href = "guide.html";
+    const st = el("a", "link", "System status (7 live checks) →"); st.href = "status.html";
+    row.append(full, st); box.append(row);
+    gm.append(box); gm.hidden = false; tourBig.focus(); act("📖 " + t("hero.guide", "User guide"));
     function close() { gm.hidden = true; const g = $("#guideBtn"); if (g) g.focus(); }
     gm.onclick = (e) => { if (e.target === gm) close(); };
     gm.onkeydown = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };

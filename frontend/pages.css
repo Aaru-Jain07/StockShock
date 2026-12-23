@@ -20,3 +20,9 @@
 .doc td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
 .ok { color: var(--good); } .bad { color: var(--pink); }
 .big-state { font: 700 22px var(--display); display: flex; align-items: center; gap: 10px; }
+/* v22 guide */
+.doc ol.path { display: grid; gap: 10px; padding-left: 1.3em; }
+.doc ol.path li { line-height: 1.55; }
+.doc table.mods td:first-child { width: 48px; } .doc table.mods td:nth-child(2) { white-space: nowrap; font-weight: 600; }
+.doc table.mods td:last-child { color: var(--cyan, #22d3ee); }
+@media (max-width: 640px) { .doc table.mods thead { display: none; } .doc table.mods tr { display: grid; grid-template-columns: 44px 1fr; padding: 8px 0; } .doc table.mods td { border: 0; padding: 2px 0; } .doc table.mods td:nth-child(n+3) { grid-column: 2; } }

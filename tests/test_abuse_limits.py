@@ -62,7 +62,7 @@ class AbuseLimits(unittest.TestCase):
         self.assertEqual(codes[6], 429, codes)
 
     def test_demo_sessions_capped_per_address(self):
-        codes = [call("auth/demo", _ip="4.4.4.4")[0] for _ in range(13)]
+        codes = [call("auth/demo", _ip="4.4.4.4")[0] for _ in range(41)]
         self.assertEqual(codes[-1], 429)
 
 

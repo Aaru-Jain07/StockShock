@@ -292,3 +292,6 @@ body.on-shard { cursor: none; }
 .act.in .xcard:hover::before { inset: -9px; opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) { .spark-head i, .spark-head b, .w-pad { animation: none; } }
+/* v22 */
+.lnav { transition: background .3s ease, padding .3s ease, border-color .3s ease; border-bottom: 1px solid transparent; }
+.lnav.solid { background: rgba(7, 6, 15, .96); border-bottom-color: rgba(157, 123, 255, .18); padding-top: 12px; padding-bottom: 12px; }

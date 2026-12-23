@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css?v=15">
-<link rel="stylesheet" href="pages.css?v=16">
+<link rel="stylesheet" href="pages.css?v=17">
 <link rel="stylesheet" href="v18.css?v=22">
 <link rel="manifest" href="manifest.webmanifest">
 </head>
@@ -21,61 +21,67 @@
   </header>
 
   <h1>User guide</h1>
-  <p class="lead">STOCKSHOCK tells a travel seller how much inventory to buy ahead, where and when: flight seat blocks, hotel room blocks and experience passes. This page walks through every screen in about three minutes.</p>
+  <p class="lead">STOCKSHOCK tells a travel company how much hotel, flight and experience stock to pre-buy each week, tests every plan on 60 possible futures, and books it with a money trail anyone can verify. A plan that earns less than today's rule, or serves fewer travellers, is never shipped.</p>
   <div class="cta">
-    <a class="btn btn-volt" href="signin.html?demo=1">▶ 1-click demo + guided tour</a>
+    <a class="btn btn-volt" href="signin.html?demo=1">▶ 1-click judge demo + guided tour</a>
     <a class="btn btn-ghost" href="console.html#/console/overview">Open the command centre</a>
-    <a class="btn btn-outline" href="status.html">System status</a>
+    <a class="btn btn-outline" href="status.html">System status (7 live checks)</a>
   </div>
 
-  <h2>1 · Get in</h2>
-  <p>Sign in with email and password, a phone code, or Google. Other sign-in options appear only when the server has keys for them. Judges can press <b>1-click judge demo</b>, which opens an on-device demo account and starts the guided tour. Nothing is sent anywhere for the demo account.</p>
-
-  <h2>2 · The command centre layout</h2>
-  <div class="card"><ul>
-    <li><b>Top bar:</b> back to the landing, the <kbd>⌘K</kbd> command menu, engine speed, clock, language, sound, alerts 🔔, this guide, the ▶ guided tour, ⌨ shortcuts and your account.</li>
-    <li><b>Left, today's places:</b> every place on the world map, best opportunity first, re-scored each day. Type to filter. Click one to plan stock there. <b>▦ Board</b> shows them all as cards; <b>+ New plan</b> puts the cursor in the planner's place search.</li>
-    <li><b>Middle, ten tabs:</b> Overview, Radar, Portfolio, Flights, Hotels, Experiences, Orders, Stress lab, Ledger, Live &amp; alerts. Keys <kbd>1</kbd>–<kbd>9</kbd> and <kbd>0</kbd> jump to them.</li>
-    <li><b>Right, Volt:</b> the assistant. Type or press the mic and speak in any of 17 languages. Under it, the activity log lists what you opened and asked. On a narrow screen Volt slides in when you tap the robot.</li>
-  </ul></div>
-
-  <h2>3 · Plan a buy</h2>
-  <ol>
-    <li>Pick a place on the left, or open Flights, Hotels or Experiences and search any of 171,567 cities. No airport codes to type.</li>
-    <li>Read the plan: the likely demand range (1-in-10 low to 1-in-10 high), the quantity the engine would book and the reasons behind it.</li>
-    <li>Buy more or less with − / +, by typing, or with the slider. The note under it says whether your choice risks leftovers or selling out.</li>
-    <li>Book. The order goes to Orders, where you confirm or cancel, and every change is written to the Ledger.</li>
+  <h2>Judge's 5-minute path</h2>
+  <ol class="path">
+    <li><b>Press the 1-click judge demo.</b> It signs you into a shared demo account (no sign-up) and starts the <b>guided tour</b>: 17 short steps, each opening the real screen and lighting up the feature it explains. <kbd>→</kbd> <kbd>←</kbd> move, <kbd>Esc</kbd> leaves; replay any time with ▶ in the top bar.</li>
+    <li><b>Plan a pre-buy</b> (<kbd>5</kbd> Hotels). Pick a city and a risk appetite. Read expected profit, worst 5% of futures, cash tied up and bookings served, each beside today's rule.</li>
+    <li><b>Book it.</b> Press and hold <b>Book</b> on one week. Open <kbd>7</kbd> Orders and confirm the line.</li>
+    <li><b>Verify the money.</b> <kbd>9</kbd> Ledger → <b>Verify chain</b>. Every entry is double-entry, in whole paise, SHA-256 chained.</li>
+    <li><b>Check the proof.</b> <kbd>8</kbd> Stress lab: shock demand −30%, then read the 2025–26 season replay against today's rule.</li>
+    <li><b>Ask Volt</b>, the robot on the right: “Which city should I pre-buy this week?” by text or voice, in any of 17 languages.</li>
   </ol>
 
-  <h2>4 · The other modules</h2>
-  <ul>
-    <li><b>Overview:</b> the world map of today's places on every continent, the cheaper-today movers and an add-any-place search.</li>
-    <li><b>Radar:</b> every place and product ranked by today's score, with the reasons. <b>Plan</b> opens it in the right module.</li>
-    <li><b>Portfolio:</b> one budget spread across many places, with the risk of the whole book.</li>
-    <li><b>Stress lab:</b> shock demand up or down and see what the plan would earn or lose.</li>
-    <li><b>Ledger:</b> a hash-chained record of every order. Change one line and the chain shows it.</li>
-    <li><b>Live &amp; alerts:</b> today's exchange rates and the alerts that need a decision.</li>
-  </ul>
+  <h2>The command centre</h2>
+  <div class="card"><ul>
+    <li><b>Top bar:</b> back to the landing, the <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd> command menu, engine speed, clock, language, sound, alerts 🔔, the guide 📖, the tour ▶, shortcuts ⌨, your account and the order basket.</li>
+    <li><b>Left:</b> today's places, best opportunity first, re-scored each day (type to filter, ▦ Board for cards), plus your plans and two ready-made sample plans.</li>
+    <li><b>Middle:</b> ten modules on keys <kbd>1</kbd>–<kbd>9</kbd> and <kbd>0</kbd>.</li>
+    <li><b>Right:</b> Volt, the co-pilot, with the activity log under it. On a phone, tap the robot.</li>
+  </ul></div>
 
-  <h2>5 · How the engine decides</h2>
-  <p>For each place and product it forecasts weekly demand, runs 60 what-if futures, and picks the quantity that earns the most while keeping the bad-case loss (CVaR) inside your risk setting, using the HiGHS solver. Click any number to open its evidence.</p>
-
-  <h2>6 · Keyboard</h2>
-  <table><tbody>
-    <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd></td><td>Command menu</td></tr>
-    <tr><td><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd></td><td>Open a tab</td></tr>
-    <tr><td><kbd>/</kbd></td><td>Search</td></tr>
-    <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Move through a list</td></tr>
-    <tr><td><kbd>Enter</kbd></td><td>Open the evidence for the selected row</td></tr>
-    <tr><td><kbd>?</kbd></td><td>All shortcuts</td></tr>
-    <tr><td><kbd>Esc</kbd></td><td>Close</td></tr>
+  <h2>Every module, and one thing to try</h2>
+  <table class="mods"><thead><tr><th>Key</th><th>Module</th><th>What it does</th><th>Try</th></tr></thead><tbody>
+    <tr><td><kbd>1</kbd></td><td>Overview</td><td>Live opportunity map of 118 cities on six continents, today's top picks and a brief.</td><td>Click a dot on the map.</td></tr>
+    <tr><td><kbd>2</kbd></td><td>Radar</td><td>Every place, product and week ranked by rising searches, last year's sell-outs, buy-price timing and margin, with reasons.</td><td><kbd>J</kbd>/<kbd>K</kbd>, then <kbd>Enter</kbd> for evidence.</td></tr>
+    <tr><td><kbd>3</kbd></td><td>Portfolio</td><td>One maximum budget split across up to 8 destinations and every product.</td><td>Add a city or change the budget.</td></tr>
+    <tr><td><kbd>4</kbd></td><td>Flights</td><td>Airline seat blocks on a route.</td><td>Pick a from and to airport.</td></tr>
+    <tr><td><kbd>5</kbd></td><td>Hotels</td><td>Room blocks for any of 1,71,567 cities: demand band, buy list with − / +, risk appetites, stress test.</td><td>Switch Balanced to Bold.</td></tr>
+    <tr><td><kbd>6</kbd></td><td>Experiences</td><td>Passes for tours and attractions in any city.</td><td>Search any city.</td></tr>
+    <tr><td><kbd>7</kbd></td><td>Orders</td><td>Every pre-buy in one book: held, confirmed or cancelled.</td><td>Confirm all pending.</td></tr>
+    <tr><td><kbd>8</kbd></td><td>Stress lab</td><td>Shock demand or price, see profit across 60 futures, and the 2025–26 season back-test.</td><td>Drag Demand shock to −30%.</td></tr>
+    <tr><td><kbd>9</kbd></td><td>Ledger</td><td>Double-entry, hash-chained record of every rupee; reconcile with orders; CSV export.</td><td>Verify chain.</td></tr>
+    <tr><td><kbd>0</kbd></td><td>Live &amp; alerts</td><td>Real 7-day weather and exchange rates; SMS, WhatsApp or email alerts to your own verified contact.</td><td>Send test alert.</td></tr>
   </tbody></table>
 
-  <h2>7 · What is real and what is simulated</h2>
-  <p>Cities (171,567), airports (4,010), distances, today's exchange rates and all of the maths are real. Booking history is simulated because TBO's is not public; every screen that uses it says so.</p>
+  <h2>How the engine decides</h2>
+  <p>For each place and product it forecasts weekly demand as a range (low, likely, high; wider in festival weeks), generates 60 what-if futures, and picks the quantities that earn the most while keeping the bad-case loss (CVaR 95) inside your risk appetite, using the HiGHS solver. A safety net then compares the plan with today's rule on the same futures: if it would earn less or serve a smaller share of demand, today's rule ships instead. Click any number to open its evidence.</p>
 
-  <h2>8 · Speed</h2>
-  <p>The server warms its forecasts and the world map when it starts, so every screen answers in well under a second. The browser keeps the last answers for ten minutes, so a reload paints at once while a fresh copy loads quietly. <a href="status.html" class="link">See live timings on the status page.</a></p>
+  <h2>The proof</h2>
+  <p>The whole 2025–26 season was replayed in Goa, Dubai, Bali and London, every 8-week window planned only with the data of its time and scored on what sold, same budget for every plan: <b>₹22.09 Cr vs ₹13.95 Cr</b> for today's rule (+58%), +48% against buying the same forecast with no optimiser, and <b>78 of 92 windows won</b> (6 tied, 8 lost). That is about ₹6.1 L extra profit for every ₹1 Cr pre-bought. Live at <a class="link" href="https://stockshock.onrender.com/api/proof/cities">/api/proof/cities</a>.</p>
+
+  <h2>Keyboard</h2>
+  <table><tbody>
+    <tr><td><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd></td><td>Open a module</td></tr>
+    <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd></td><td>Command menu: any module, city or action</td></tr>
+    <tr><td><kbd>/</kbd></td><td>Search a city</td></tr>
+    <tr><td><kbd>J</kbd> / <kbd>K</kbd></td><td>Move through rows (plan lines, radar, portfolio, orders)</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Open the evidence behind the selected row</td></tr>
+    <tr><td><kbd>?</kbd></td><td>Every shortcut</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Close a panel or drawer</td></tr>
+  </tbody></table>
+
+  <h2>Safe by design</h2>
+  <p>Bookings need a press-and-hold. Alerts go only to the signed-in person's own verified contact, with per-user and daily caps; SMS is limited to +91 numbers. Passwords are PBKDF2 (200k rounds), codes are single-use and hashed, ledger writes need a session, and keys stay on the server.</p>
+
+  <h2>What is real and what is simulated</h2>
+  <p>Real: 1,71,567 cities, 4,010 airports, distances, today's exchange rates and weather, the forecasting, optimisation and ledger maths, and the alerts. Simulated: the booking history, because TBO's is not public; it is drawn once and fixed so the past never changes, and every screen that uses it says so.</p>
 </main>
 </body>
 </html>

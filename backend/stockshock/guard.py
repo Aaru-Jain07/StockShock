@@ -22,7 +22,7 @@ LIMITS = {
     "alert_user_min": (3, 60),       # alerts one account sends a minute
     "alert_user_day": (20, 86400),   # ... and a day
     "alert_day": (int(os.environ.get("SS_ALERT_DAILY_CAP", "300")), 86400),  # every alert the site sends a day
-    "demo_ip": (12, 3600),           # judge-demo sessions from one address, per hour
+    "demo_ip": (40, 3600),           # judge-demo sessions from one address, per hour
     "ledger_user": (240, 3600),      # ledger writes one account makes an hour (a whole booked plan is ~50)
 }
 

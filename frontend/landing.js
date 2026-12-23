@@ -1049,3 +1049,9 @@ async function film3d(THREE) {
   let lastDraw = 0;
   start();
 }
+/* v22: past the hero the top bar turns solid, so sections scrolling under it never collide with the nav */
+(function () {
+  const nav = document.querySelector(".lnav"); if (!nav) return;
+  let on = null; const tick = () => { const s = scrollY > innerHeight * 0.5; if (s !== on) { on = s; nav.classList.toggle("solid", s); } };
+  addEventListener("scroll", tick, { passive: true }); tick();
+})();
