@@ -191,12 +191,14 @@ function decode(el) {
   // Latin headings keep it, with their height held so the page below never reflows while the letters change.
   if (nodes.some((o) => /[^\u0000-\u024F\u2000-\u206F]/.test(o.t))) return;
   const keep = el.style.minHeight; el.style.minHeight = el.getBoundingClientRect().height + "px";
-  const total = nodes.reduce((a, o) => a + o.t.length, 0); let step = 0;
+  // v22: a quick wave, not a wall of noise: done in ~0.4 s whatever the length, and only the 6 letters at the front of the
+  // wave flicker, the rest already read as words
+  const total = nodes.reduce((a, o) => a + o.t.length, 0), inc = Math.max(1.8, total / 18); let step = 0;
   const iv = setInterval(() => {
-    step += 1.8; let off = 0;
+    step += inc; let off = 0;
     for (const o of nodes) {
       let s = "";
-      for (let i = 0; i < o.t.length; i++) { const c = o.t[i]; s += c === " " || off + i < step ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
+      for (let i = 0; i < o.t.length; i++) { const c = o.t[i]; s += c === " " || off + i < step || off + i > step + 6 ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0]; }
       o.n.nodeValue = s; off += o.t.length;
     }
     if (step >= total) { clearInterval(iv); nodes.forEach((o) => (o.n.nodeValue = o.t)); el.style.minHeight = keep; }

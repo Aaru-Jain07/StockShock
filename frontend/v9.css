@@ -559,3 +559,7 @@ body.reel-off .reel-grain, body.reel-off .reel-hud * { animation-play-state: pau
 /* v22: the four-city table reads on a solid panel, above the scene and the wire */
 .proof-cities { position: relative; z-index: 2; background: rgba(9, 8, 20, .94); border: 1px solid rgba(157, 123, 255, .2); padding: 4px 6px; }
 #landing .act h2 { text-shadow: 0 2px 22px rgba(7, 6, 15, .95), 0 0 3px rgba(7, 6, 15, .9); }
+/* v22: on a phone the robot is smaller and tucked into the corner so it covers less of the page */
+@media (max-width: 640px) { .vbot { --vb: 46px; } div.vbot { right: 8px; bottom: 10px; gap: 8px; opacity: .92; } body.on-landing div.vbot { bottom: 62px; } }
+/* v22: phone sign-in header on one line: logo unbroken, back button as an arrow */
+@media (max-width: 560px) { .si-nav .logo span { white-space: nowrap; } .si-nav .si-r { gap: 8px; } .si-nav .si-r .hbtn span { display: none; } .si-nav .si-r .hbtn { padding: 8px 12px; } .si-nav .lang > span { display: none; } }

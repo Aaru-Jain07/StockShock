@@ -136,7 +136,7 @@ $("#siForm").addEventListener("submit", async (e) => {
   catch (err) { if (err.offline) { try { await localAuth(email, pass, name); } catch (e2) { fail("si.err.bad"); } } else say("#siErr", err.message); }
   finally { $("#siGo").disabled = false; }
 });
-$("#siGuest").addEventListener("click", () => grant({ name: "Judge", email: null, guest: true }));
+{ const g = $("#siGuest"); if (g) g.addEventListener("click", () => grant({ name: "Judge", email: null, guest: true })); }   // v22: the guest button is gone; the 1-click judge demo is the one way in for judges
 
 /* ---------------- views inside the card: main · forgot · phone · provider ---------------- */
 function view(id) {
